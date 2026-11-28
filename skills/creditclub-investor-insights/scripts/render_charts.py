@@ -8,6 +8,7 @@ import json
 import re
 import sys
 from copy import deepcopy
+from decimal import Decimal
 from pathlib import Path
 
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
@@ -29,15 +30,13 @@ def apply_colors(key, chart):
     if spec["type"] == "line":
         spec["colors"] = {"Заключено": actual, "Прогноз": scheduled}
     elif spec["type"] == "bar":
-        if any(fact and plan for _, _, _, fact, plan in rows):
-            chart["columns"] = [spec["x"], "Заключено", "Назначено"]
-            chart["rows"] = [[r[0], r[3], r[4]] for r in rows]
-            spec.update(y=["Заключено", "Назначено"], showLegend=True)
-            spec["colors"] = {"Заключено": actual, "Назначено": scheduled}
-        else:
-            spec["colors"] = {
-                r[0]: scheduled if r[2] == "Назначено" else actual for r in rows
-            }
+        # Accept blocks produced by earlier skill versions as well.
+        for row in rows:
+            fact, plan = row[3:]
+            row[1] = float(Decimal(str(fact or 0)) + Decimal(str(plan or 0)))
+        spec["colors"] = {
+            r[0]: scheduled if r[4] and not r[3] else actual for r in rows
+        }
     elif key.startswith("channel-"):
         spec["colors"] = {name: palette["channels"][name] for name, _ in rows}
     elif key == "broker-amount":

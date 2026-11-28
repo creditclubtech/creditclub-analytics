@@ -21,6 +21,25 @@ function layoutBars(surface, config) {
       const x = middle + (i - (bars.length - 1) / 2) * (width + step * 0.07);
       const y = Number(bar.getAttribute("y"));
       const height = Number(bar.getAttribute("height"));
+      const row = config.rows[index];
+      if (row && row[3] > 0 && row[4] > 0) {
+        const svg = bar.ownerSVGElement;
+        const id = config.id + "-mix-" + index;
+        if (!svg.querySelector("#" + id)) {
+          const gradient = document.createElementNS(svg.namespaceURI, "linearGradient");
+          gradient.id = id;
+          gradient.setAttribute("x2", "0%");
+          gradient.setAttribute("y2", "100%");
+          for (const color of ["#DFE8F1", "#3068C6"]) {
+            const stop = document.createElementNS(svg.namespaceURI, "stop");
+            stop.setAttribute("offset", String(row[4] / row[1]));
+            stop.setAttribute("stop-color", color);
+            gradient.append(stop);
+          }
+          svg.prepend(gradient);
+        }
+        bar.style.fill = "url(#" + id + ")";
+      }
       const radius = Math.min(8, width / 2, height / 2);
       const a = x - width / 2, b = x + width / 2, bottom = y + height;
       const outline = `M${a+radius} ${y} H${b-radius} Q${b} ${y} ${b} ${y+radius} V${bottom-radius} Q${b} ${bottom} ${b-radius} ${bottom} H${a+radius} Q${a} ${bottom} ${a} ${bottom-radius} V${y+radius} Q${a} ${y} ${a+radius} ${y} Z`;

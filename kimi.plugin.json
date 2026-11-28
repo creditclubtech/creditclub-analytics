@@ -1,6 +1,6 @@
 {
   "name": "creditclub-investor-insights",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "description": "Навык для анализа бизнес- и финансовых данных CreditClub. Помогает сравнивать исторические результаты, отслеживать текущие показатели бизнеса и видеть прогноз.",
   "author": {
     "name": "alexanderfarlenkov"

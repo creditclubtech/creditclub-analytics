@@ -56,7 +56,7 @@ def months_for_year(section, measure, cutoff):
             result.append(
                 [
                     labels[month - 1],
-                    actual or planned or 0,
+                    scaled(fact + plan, measure),
                     "Назначено" if actual is None or planned else "Заключено",
                     actual,
                     planned,
@@ -76,6 +76,17 @@ def blocks_for(report, section_index, *, cumulative, offline=False):
     annual = period_kind(section["period"]) == "Год"
     days = {r["day"]: r for r in section["days"]}
     available = section["scheduled"] is not None
+    marketing = section.get("issuance_marketing")
+    combined = marketing is not None and available
+    marketing = marketing if marketing is not None else section
+    marketing_total = section["forecast"] if combined else section["contracts"]
+    basis = (
+        "Заключено и назначено на период."
+        if combined
+        else "Заключённые договоры за период."
+    )
+    if not combined and end >= cutoff:
+        basis += " Разбивка назначений недоступна."
     blocks = {}
     for measure in ("count", "amount"):
         rows = []
@@ -107,7 +118,7 @@ def blocks_for(report, section_index, *, cumulative, offline=False):
                 rows.append(
                     [
                         display,
-                        fact or plan or 0,
+                        scaled(actual + planned, measure),
                         "Назначено" if planned else "Заключено",
                         fact,
                         plan,
@@ -148,27 +159,40 @@ def blocks_for(report, section_index, *, cumulative, offline=False):
         field = "contracts_count" if measure == "count" else "contract_amount"
         blocks["channel-" + measure] = {
             "rows": [
-                [r["channel"], scaled(r[field], measure)] for r in section["channels"]
+                [r["channel"], scaled(r[field], measure)] for r in marketing["channels"]
             ],
-            "total": "Итого — " + value_at_sentence_end(fact, measure),
-            "note": (
-                leading_share(section["channels"], "channel", field, fact)
-                if offline
-                else ""
-            )
-            or "Заключённые договоры по каналам за период.",
+            "total": "Итого — "
+            + value_at_sentence_end(marketing_total[measure], measure),
+            "note": " ".join(
+                filter(
+                    None,
+                    [
+                        basis,
+                        (
+                            leading_share(
+                                marketing["channels"],
+                                "channel",
+                                field,
+                                marketing_total[measure],
+                            )
+                            if offline
+                            else ""
+                        ),
+                    ],
+                )
+            ),
         }
     for key, source, amount_key, count_key in (
         ("broker-amount", "brokers", "amount", "count"),
         ("spa-amount", "spa", "contract_amount", "contracts_count"),
     ):
-        values = sorted(section[source], key=lambda r: -Decimal(r[amount_key]))
+        values = sorted(marketing[source], key=lambda r: -Decimal(r[amount_key]))
         amount = sum((Decimal(r[amount_key]) for r in values), Decimal(0))
         note = " · ".join(f'{r["source"]} — {r[count_key]} шт.' for r in values)
         blocks[key] = {
             "rows": [[r["source"], scaled(r[amount_key], "amount")] for r in values],
             "total": "Итого — " + value_at_sentence_end(amount, "amount"),
-            "note": note or "За период договоров нет.",
+            "note": basis + (" " + note if note else ""),
         }
     return {
         "design": DESIGN["version"],

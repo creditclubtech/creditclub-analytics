@@ -121,6 +121,8 @@ def cartesian(chart, palette):
     maximum = max(
         (row[i] for row in rows for i in indexes if row[i] is not None), default=0
     )
+    if not line:
+        maximum = max((r[1] for r in rows), default=0)
     ticks, tick = axis_scale(maximum, digits == 0)
     top = ticks * tick
     annual = columns[0] == "Месяц" and not line
@@ -181,26 +183,33 @@ def cartesian(chart, palette):
                     )
                 previous = x, y
             elif value:
-                pair = all(row[i] for i in indexes)
-                width = step * (0.38 if pair else 0.52)
-                center = x + ((k - 0.5) * (width + 0.07 * step) if pair else 0)
-                radius = min(8, width / 2, (base - y) / 2)
+                actual, scheduled = (row[i] or 0 for i in indexes)
+                lower = actual if planned else 0
+                y = base - height * (lower + value) / top
+                bar_height = height * value / top
+                width = step * 0.52
+                center = x
+                radius = min(8, width / 2, bar_height / 2)
                 parts.append(
-                    f'<rect x="{center-width/2:.2f}" y="{y:.2f}" width="{width:.2f}" height="{base-y:.2f}" rx="{radius:.2f}" fill="{color}"/>'
+                    f'<rect x="{center-width/2:.2f}" y="{y:.2f}" width="{width:.2f}" height="{bar_height:.2f}" rx="{radius:.2f}" fill="{color}"/>'
                 )
-                if annual or len(rows) <= 8:
+                if (planned or not scheduled) and (annual or len(rows) <= 8):
                     parts.append(
                         text(
                             center,
                             y - 6,
-                            label(value, digits),
+                            label(row[1], digits),
                             style="bar-value planned" if planned else "bar-value",
                         )
                     )
     for n, row in enumerate(rows):
         x = xs[n]
         values = [label(row[i], digits, trim=False) for i in indexes]
-        table.append([row[0], *values])
+        table.append(
+            [row[0], *values]
+            if line
+            else [row[0], *values, label(row[1], digits, trim=False)]
+        )
         # The readout is contained within the plot, including at both ends.
         box_x = min(max(x - 72, 1), plot_width - 150)
         highest = max((row[i] for i in indexes if row[i] is not None), default=0)
@@ -230,7 +239,14 @@ def cartesian(chart, palette):
         + '<ul class="line-key">'
         + "".join(legend)
         + "</ul>",
-        data_table([columns[0], *(f"{k}, {unit}" for k in keys)], table),
+        data_table(
+            [
+                columns[0],
+                *(f"{k}, {unit}" for k in keys),
+                *([] if line else [f"Итого, {unit}"]),
+            ],
+            table,
+        ),
     )
 
 
