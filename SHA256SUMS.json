@@ -29,7 +29,7 @@
   "skills/creditclub-investor-insights/scripts/native_visualize.py": "942f7b6f1889f301e97448e821150ce1f5f63731d81d4619d0a4509952362b65",
   "skills/creditclub-investor-insights/scripts/offline_report.py": "306ce160c7525ff78ad2c9675ac682a52718ba2703906476fe99dcb61579ab23",
   "skills/creditclub-investor-insights/scripts/render_charts.py": "f21645206cd815b3f9972fff50ac6c6f247f07249520baf242eb909ecb465464",
-  "skills/creditclub-investor-insights/scripts/report_charts.py": "9899928fcade8467f9bb24cb41e6db02b86eb8caac0150c495888c51ee91ac4c",
+  "skills/creditclub-investor-insights/scripts/report_charts.py": "98d9f07a8389ebd339dba16d6517522d23e01a409629bfdfe9d14ee8f443c00d",
   "skills/creditclub-investor-insights/scripts/snapshot_charts.cjs": "c41e3f158e535cbd9e0ffacfb24a6b13ebd3e5c3ef3af047f63ed4521840ad55",
   "skills/creditclub-investor-insights/scripts/static_charts.py": "087333fce274a5e6765af0a9c619ce0270f9990b4fc9c9724156f6238a9eb58b"
 }

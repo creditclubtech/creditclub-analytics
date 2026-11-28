@@ -34,6 +34,12 @@ def leading_share(rows, name, field, total):
     return f'Наибольшие доли у каналов {", ".join(leaders)} — по {share}%.'
 
 
+def bar_status(fact, plan):
+    if fact and plan:
+        return "Заключено и назначено"
+    return "Назначено" if plan or fact is None else "Заключено"
+
+
 def months_for_year(section, measure, cutoff):
     labels = "Янв Фев Мар Апр Май Июн Июл Авг Сен Окт Ноя Дек".split()
     year = date.fromisoformat(section["period"]["from"]).year
@@ -57,7 +63,7 @@ def months_for_year(section, measure, cutoff):
                 [
                     labels[month - 1],
                     scaled(fact + plan, measure),
-                    "Назначено" if actual is None or planned else "Заключено",
+                    bar_status(actual, planned),
                     actual,
                     planned,
                 ]
@@ -119,7 +125,7 @@ def blocks_for(report, section_index, *, cumulative, offline=False):
                     [
                         display,
                         scaled(actual + planned, measure),
-                        "Назначено" if planned else "Заключено",
+                        bar_status(fact, plan),
                         fact,
                         plan,
                     ]
