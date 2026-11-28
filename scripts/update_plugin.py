@@ -14,7 +14,9 @@ from pathlib import Path
 MARKETPLACE = "creditclub-reports"
 RELEASE_CONFIG = Path(__file__).with_name("distribution.json")
 CATALOG_URL = json.loads(RELEASE_CONFIG.read_text(encoding="utf-8"))["repository"]
-LEGACY_CATALOG = "https://gitlab.credit.club/creditclubteam/mini-apps/creditclub-investor-insights"
+LEGACY_CATALOG = (
+    "https://gitlab.credit.club/creditclubteam/mini-apps/creditclub-investor-insights"
+)
 PLUGIN_URL = CATALOG_URL
 PLUGIN = "creditclub-investor-insights"
 PLUGIN_ID = f"{PLUGIN}@{MARKETPLACE}"
@@ -103,7 +105,8 @@ def update(codex):
     marketplace = installed.get("marketplaceSource", {})
     source = marketplace.get("source", "").rstrip("/").removesuffix(".git")
     if marketplace.get("sourceType") != "git" or source not in {
-        CATALOG_URL.rstrip("/").removesuffix(".git"), LEGACY_CATALOG,
+        CATALOG_URL.rstrip("/").removesuffix(".git"),
+        LEGACY_CATALOG,
     }:
         raise ValueError("Для обновления нужен публичный Git-каталог Credit.Club.")
 

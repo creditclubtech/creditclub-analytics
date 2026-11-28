@@ -103,6 +103,30 @@ class Login:
         with self.opener.open(request, timeout=5) as response:
             return response.status, json.loads(response.read(8192))
 
+    def browser_link(self, authorization_url):
+        # Resolve only the gateway redirect. Opening the login screen in the
+        # user's browser binds its cookie and starts Google sign-in.
+        try:
+            with self.opener.open(Request(authorization_url), timeout=10):
+                pass
+        except HTTPError as response:
+            location = response.headers.get("Location", "")
+            status = response.code
+            response.close()
+            if status in {302, 303}:
+                parsed = urlsplit(location)
+                fields = parse_qs(parsed.query)
+                if (
+                    parsed._replace(query="").geturl()
+                    == self.base + "/reporting/oauth/login"
+                    and set(fields) == {"request_id"}
+                    and len(fields["request_id"]) == 1
+                ):
+                    return location
+        raise RuntimeError(
+            "Не удалось получить ссылку для входа. Повторите подключение в Codex."
+        )
+
     def authorization(self, client_id, scopes):
         override = "{{url={},oauth={{client_id={},callback_url={}}}}}".format(
             *(json.dumps(value) for value in (self.resource, client_id, self.callback))
@@ -141,10 +165,12 @@ class Login:
             raise RuntimeError("Codex не начал OAuth-вход.")
         return url
 
-    def start(self, scopes):
+    def start(self, scopes, *, restart=False):
+        if type(restart) is not bool:
+            raise ValueError("Параметр restart должен быть логическим.")
         attempt_revision, _ = self.session.snapshot()
         if self.status["status"] == "awaiting_browser":
-            if self.revision == attempt_revision:
+            if self.revision == attempt_revision and not restart:
                 return self.status
             self.cancel()
             if not self.ready.wait(timeout=15):
@@ -189,6 +215,7 @@ class Login:
                 payload={"state": state, "code_challenge": challenge},
                 key=key,
             )
+            url = self.browser_link(url)
         except Exception:
             self.cancel()
             raise
@@ -334,13 +361,17 @@ TOOLS = [
         "inputSchema": {
             "type": "object",
             "properties": {
+                "restart": {
+                    "type": "boolean",
+                    "description": "Request a new link when the user explicitly asks to restart sign-in.",
+                },
                 "scopes": {
                     "type": "array",
                     "items": {
                         "type": "string",
                         "enum": ["reports:" + s for s in SCOPES],
                     },
-                }
+                },
             },
             "additionalProperties": False,
         },
@@ -412,7 +443,8 @@ def result_for(login, gateway, request, *, available_tools, default_scopes):
         elif params["name"] == "reports_login_start":
             try:
                 result = login.start(
-                    params.get("arguments", {}).get("scopes", default_scopes)
+                    params.get("arguments", {}).get("scopes", default_scopes),
+                    restart=params.get("arguments", {}).get("restart", False),
                 )
             except (
                 OSError,
