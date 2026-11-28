@@ -1,0 +1,686 @@
+[
+  {
+    "name": "reports_connection",
+    "description": "Проверь доступ к аналитике и версию подключения.",
+    "inputSchema": {
+      "$defs": {
+        "Question": {
+          "additionalProperties": false,
+          "properties": {
+            "question_id": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            },
+            "chat_id": {
+              "anyOf": [
+                {
+                  "format": "uuid4",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Chat Id"
+            },
+            "question_text": {
+              "maxLength": 4000,
+              "minLength": 1,
+              "title": "Question Text",
+              "type": "string"
+            }
+          },
+          "required": [
+            "question_id",
+            "question_text"
+          ],
+          "title": "Question",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "contract_major": {
+          "title": "Contract Major",
+          "type": "integer"
+        },
+        "question": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Question"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "open_workspace": {
+          "default": false,
+          "title": "Open Workspace",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "contract_major"
+      ],
+      "title": "reports_connectionArguments",
+      "type": "object"
+    },
+    "outputSchema": {
+      "additionalProperties": true,
+      "title": "reports_connectionDictOutput",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "reports_identity",
+    "description": "Покажи аккаунт и действующие права.",
+    "inputSchema": {
+      "$defs": {
+        "Question": {
+          "additionalProperties": false,
+          "properties": {
+            "question_id": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            },
+            "chat_id": {
+              "anyOf": [
+                {
+                  "format": "uuid4",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Chat Id"
+            },
+            "question_text": {
+              "maxLength": 4000,
+              "minLength": 1,
+              "title": "Question Text",
+              "type": "string"
+            }
+          },
+          "required": [
+            "question_id",
+            "question_text"
+          ],
+          "title": "Question",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "question": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Question"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "reports_identityArguments",
+      "type": "object"
+    },
+    "outputSchema": {
+      "additionalProperties": true,
+      "title": "reports_identityDictOutput",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "reports_catalog",
+    "description": "Покажи доступные отчёты, метрики, разрезы и периоды.",
+    "inputSchema": {
+      "$defs": {
+        "Question": {
+          "additionalProperties": false,
+          "properties": {
+            "question_id": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            },
+            "chat_id": {
+              "anyOf": [
+                {
+                  "format": "uuid4",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Chat Id"
+            },
+            "question_text": {
+              "maxLength": 4000,
+              "minLength": 1,
+              "title": "Question Text",
+              "type": "string"
+            }
+          },
+          "required": [
+            "question_id",
+            "question_text"
+          ],
+          "title": "Question",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "question": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Question"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "reports_catalogArguments",
+      "type": "object"
+    },
+    "outputSchema": {
+      "additionalProperties": true,
+      "title": "reports_catalogDictOutput",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "reports_get",
+    "description": "Собери стандартный отчёт с данными для графиков.",
+    "inputSchema": {
+      "$defs": {
+        "Period": {
+          "additionalProperties": false,
+          "properties": {
+            "preset": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "today",
+                    "current_week",
+                    "current_month"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Preset"
+            },
+            "from": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "From"
+            },
+            "to": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "To"
+            }
+          },
+          "title": "Period",
+          "type": "object"
+        },
+        "Question": {
+          "additionalProperties": false,
+          "properties": {
+            "question_id": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            },
+            "chat_id": {
+              "anyOf": [
+                {
+                  "format": "uuid4",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Chat Id"
+            },
+            "question_text": {
+              "maxLength": 4000,
+              "minLength": 1,
+              "title": "Question Text",
+              "type": "string"
+            }
+          },
+          "required": [
+            "question_id",
+            "question_text"
+          ],
+          "title": "Question",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "report_id": {
+          "pattern": "^[a-z][a-z0-9_]{0,63}$",
+          "title": "Report Id",
+          "type": "string"
+        },
+        "period": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Period"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "comparison": {
+          "default": "previous",
+          "enum": [
+            "previous",
+            "seasonal"
+          ],
+          "title": "Comparison",
+          "type": "string"
+        },
+        "snapshot_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Snapshot Id"
+        },
+        "question": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Question"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "report_id"
+      ],
+      "title": "reports_getArguments",
+      "type": "object"
+    },
+    "outputSchema": {
+      "additionalProperties": true,
+      "title": "reports_getDictOutput",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "reports_query",
+    "description": "Верни агрегаты по метрикам и разрезам из каталога текущего подключения.",
+    "inputSchema": {
+      "$defs": {
+        "Period": {
+          "additionalProperties": false,
+          "properties": {
+            "preset": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "today",
+                    "current_week",
+                    "current_month"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Preset"
+            },
+            "from": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "From"
+            },
+            "to": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "To"
+            }
+          },
+          "title": "Period",
+          "type": "object"
+        },
+        "Question": {
+          "additionalProperties": false,
+          "properties": {
+            "question_id": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            },
+            "chat_id": {
+              "anyOf": [
+                {
+                  "format": "uuid4",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Chat Id"
+            },
+            "question_text": {
+              "maxLength": 4000,
+              "minLength": 1,
+              "title": "Question Text",
+              "type": "string"
+            }
+          },
+          "required": [
+            "question_id",
+            "question_text"
+          ],
+          "title": "Question",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "report_id": {
+          "pattern": "^[a-z][a-z0-9_]{0,63}$",
+          "title": "Report Id",
+          "type": "string"
+        },
+        "period": {
+          "$ref": "#/$defs/Period"
+        },
+        "metrics": {
+          "items": {
+            "pattern": "^[a-z][a-z0-9_]{0,63}$",
+            "type": "string"
+          },
+          "maxItems": 12,
+          "minItems": 1,
+          "title": "Metrics",
+          "type": "array"
+        },
+        "group_by": {
+          "anyOf": [
+            {
+              "items": {
+                "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Group By"
+        },
+        "filters": {
+          "anyOf": [
+            {
+              "patternProperties": {
+                "^[a-z][a-z0-9_]{0,63}$": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Filters"
+        },
+        "question": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Question"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "report_id",
+        "period",
+        "metrics"
+      ],
+      "title": "reports_queryArguments",
+      "type": "object"
+    },
+    "outputSchema": {
+      "additionalProperties": true,
+      "title": "reports_queryDictOutput",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "reports_feedback_submit",
+    "description": "Сохрани согласованное пожелание и верни квитанцию.",
+    "inputSchema": {
+      "$defs": {
+        "Connection": {
+          "additionalProperties": false,
+          "properties": {
+            "environment": {
+              "enum": [
+                "prod",
+                "dev"
+              ],
+              "title": "Environment",
+              "type": "string"
+            },
+            "resource": {
+              "title": "Resource",
+              "type": "string"
+            },
+            "contract_major": {
+              "const": 1,
+              "title": "Contract Major",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "environment",
+            "resource",
+            "contract_major"
+          ],
+          "title": "Connection",
+          "type": "object"
+        },
+        "Question": {
+          "additionalProperties": false,
+          "properties": {
+            "question_id": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            },
+            "chat_id": {
+              "anyOf": [
+                {
+                  "format": "uuid4",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Chat Id"
+            },
+            "question_text": {
+              "maxLength": 4000,
+              "minLength": 1,
+              "title": "Question Text",
+              "type": "string"
+            }
+          },
+          "required": [
+            "question_id",
+            "question_text"
+          ],
+          "title": "Question",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "connection": {
+          "$ref": "#/$defs/Connection"
+        },
+        "operation_id": {
+          "format": "uuid",
+          "title": "Operation Id",
+          "type": "string"
+        },
+        "text": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        },
+        "usage_scenario": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Usage Scenario",
+          "type": "string"
+        },
+        "report_id": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Report Id"
+        },
+        "question": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Question"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "connection",
+        "operation_id",
+        "text",
+        "usage_scenario"
+      ],
+      "title": "reports_feedback_submitArguments",
+      "type": "object"
+    },
+    "outputSchema": {
+      "additionalProperties": true,
+      "title": "reports_feedback_submitDictOutput",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  }
+]

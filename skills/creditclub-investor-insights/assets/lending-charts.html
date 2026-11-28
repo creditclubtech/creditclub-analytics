@@ -1,0 +1,90 @@
+<section id="{{root}}" class="lending-charts">
+<style>
+#{{root}} { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,21rem),1fr)); gap:1.75rem 1.25rem; width:100%; max-width:64rem; margin-inline:auto; align-items:start; }
+#{{root}} .report-item { min-width:0; display:grid; grid-template-columns:minmax(0,1fr); gap:.45rem; }
+#{{root}} .annual-bars { grid-column: 1 / -1; }
+#{{root}} .annual-plot { container-type:inline-size; }
+#{{root}} .plot-scroll { overflow-x:auto; overscroll-behavior-x:contain; }
+#{{root}} .plot-scroll:focus-visible { outline:2px solid currentColor; outline-offset:-2px; }
+#{{root}} .plot-canvas { min-width:48rem; }
+#{{root}} .plot-hint { display:none; }
+@container (width < 48rem) { #{{root}} .plot-hint { display:block; text-align:center; font-size:var(--font-size-small); color:var(--muted-foreground); } }
+#{{root}} [data-viz-container] { min-width:0; }
+#{{root}} .chart-preview { display:block; width:100%; height:auto; }
+#{{root}} .chart-preview[hidden] { display:none; }
+#{{root}}:has([data-heatmap]) { max-width:64rem; }
+#{{root}} p { margin:0; }
+#{{root}}:has(> .report-item:only-of-type):not(:has([data-heatmap],.annual-bars)) { max-width:32rem; margin-inline:0; }
+</style>
+{{panels}}
+</section>
+<script type="module">
+const root = document.getElementById("{{root}}");
+{{presentation}}
+function mountHeatmap(mountChart, slot, config) {
+  slot.dataset.heatmap = "";
+  const { yOrder, xOrder } = config.spec;
+  const pageSize = Math.min(10, Math.floor(2000 / xOrder.length));
+  const pageConfig = (start) => {
+    const brokers = yOrder.slice(start, start + pageSize);
+    return {
+      ...config,
+      rows: config.rows.filter(row => brokers.includes(row[1])),
+      height: 110 + 32 * brokers.length,
+      spec: { ...config.spec, yOrder: brokers }
+    };
+  };
+  const element = mountChart(slot, pageConfig(0));
+  if (yOrder.length <= pageSize) return;
+  const label = document.createElement("label");
+  label.className = "form-label";
+  label.textContent = "Строки по убыванию итога за период";
+  const select = document.createElement("select");
+  select.className = "form-select";
+  for (let start = 0; start < yOrder.length; start += pageSize) {
+    const end = Math.min(start + pageSize, yOrder.length);
+    select.add(new Option((start + 1) + "–" + end + " из " + yOrder.length, String(start)));
+  }
+  select.addEventListener("change", () => { element.config = pageConfig(Number(select.value)); });
+  label.appendChild(select);
+  slot.before(label);
+}
+async function showCharts() {
+  const { mountChart } = await import("https://persistent.oaistatic.com/plugins/visualize/charts/1.8.1/element.js");
+  for (const config of {{charts}}) {
+    const slot = root.querySelector("#" + config.id);
+    try {
+      const preview = slot.previousElementSibling;
+      if (config.spec.type === "bar") slot.style.setProperty("--creditclub-bar-tooltip", config.id);
+      if (config.spec.type === "heatmap") mountHeatmap(mountChart, slot, config);
+      else mountChart(slot, config);
+      adaptChart(slot.firstElementChild, config);
+      if (preview?.classList.contains("chart-preview")) {
+        const surface = slot.firstElementChild.shadowRoot;
+        const refresh = () => {
+          const failed = surface.querySelector('[role="alert"]');
+          preview.hidden = !failed && Boolean(surface.querySelector(".charts"));
+          slot.hidden = Boolean(failed);
+        };
+        new MutationObserver(refresh).observe(surface, {childList:true, subtree:true});
+        refresh();
+      }
+    } catch (error) {
+      slot.textContent = "Интерактивная диаграмма недоступна.";
+    }
+  }
+}
+async function showWhenSelected() {
+  const panel = root.closest("[data-switch]");
+  const control = panel && document.getElementById(panel.dataset.switch);
+  if (control && !control.checked) {
+    await new Promise(resolve => control.addEventListener("change", resolve, {once:true}));
+  }
+  await showCharts();
+}
+showWhenSelected().catch(() => {
+  const message = document.createElement("p");
+  message.textContent = "Интерактивная диаграмма недоступна.";
+  root.appendChild(message);
+});
+</script>

@@ -1,0 +1,16 @@
+{
+  "name": "creditclub-reports",
+  "owner": {
+    "name": "Credit.Club"
+  },
+  "metadata": {
+    "description": "Навык для анализа бизнес- и финансовых данных CreditClub. Помогает сравнивать исторические результаты, отслеживать текущие показатели бизнеса и видеть прогноз."
+  },
+  "plugins": [
+    {
+      "name": "creditclub-investor-insights",
+      "source": "./",
+      "version": "0.10.3"
+    }
+  ]
+}

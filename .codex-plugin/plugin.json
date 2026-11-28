@@ -1,0 +1,21 @@
+{
+  "name": "creditclub-investor-insights",
+  "version": "0.10.3",
+  "description": "Навык для анализа бизнес- и финансовых данных CreditClub. Помогает сравнивать исторические результаты, отслеживать текущие показатели бизнеса и видеть прогноз.",
+  "author": {
+    "name": "alexanderfarlenkov"
+  },
+  "repository": "https://gitlab.credit.club/creditclub/mini-apps/creditclub-investor-insights.git",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "CreditClub Investor Insights",
+    "shortDescription": "Анализ бизнес- и финансовых данных CreditClub",
+    "longDescription": "Навык для анализа бизнес- и финансовых данных CreditClub. Помогает сравнивать исторические результаты, отслеживать текущие показатели бизнеса и видеть прогноз.",
+    "developerName": "CreditClub",
+    "category": "Productivity",
+    "capabilities": [],
+    "defaultPrompt": [],
+    "logo": "./assets/creditclub.png"
+  },
+  "mcpServers": "./.codex-plugin/reporting-mcp.json"
+}

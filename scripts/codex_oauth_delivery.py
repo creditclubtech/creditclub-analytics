@@ -1,0 +1,486 @@
+"""Start native Codex OAuth and deliver its callback over a private stdin pipe."""
+
+import base64
+import hashlib
+import json
+import os
+import queue
+import re
+import shutil
+import sqlite3
+import ssl
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+from urllib.error import HTTPError, URLError
+from urllib.parse import parse_qs, urlencode, urlsplit
+from urllib.request import HTTPRedirectHandler, HTTPSHandler, Request, build_opener
+from uuid import UUID
+
+from gateway_mcp import (
+    GATEWAY,
+    GATEWAY_TOOL_NAMES,
+    GATEWAY_TOOLS,
+    GatewayConnection,
+    error_result,
+    login_needed,
+)
+from report_session import SessionState
+
+SCOPES = ("read", "feedback")
+TOKEN = re.compile(r"[A-Za-z0-9_-]{16,128}")
+POLL_SECONDS = 1
+
+
+class RejectRedirects(HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+def codex_executable():
+    command = shutil.which("codex.exe" if os.name == "nt" else "codex")
+    if command:
+        return command
+    resources = Path("/Applications/Codex.app/Contents/Resources")
+    for relative_path in (
+        "codex-cli/CodexCLI.app/Contents/MacOS/codex",
+        "codex",
+    ):
+        app = resources / relative_path
+        if app.is_file() and os.access(app, os.X_OK):
+            return str(app)
+    raise RuntimeError("Не найден установленный Codex с поддержкой MCP OAuth.")
+
+
+class Login:
+    def __init__(self, resource, server_name=GATEWAY):
+        parsed = urlsplit(resource)
+        if (
+            parsed.scheme != "https"
+            or not parsed.hostname
+            or parsed.username is not None
+            or parsed.password is not None
+            or parsed.query
+            or parsed.fragment
+            or not parsed.path.endswith("/reporting/mcp")
+        ):
+            raise ValueError("Некорректный HTTPS-адрес отчётности.")
+        self.resource = resource
+        self.server_name = server_name
+        self.base = resource.removesuffix("/reporting/mcp")
+        self.delivery = self.base + "/reporting/oauth/codex-delivery"
+        endpoint_hash = hashlib.sha256(resource.encode()).digest()[:9]
+        identifier = base64.urlsafe_b64encode(endpoint_hash).decode()
+        self.session = SessionState(server_name, identifier)
+        self.callback = self.base + "/reporting/oauth/codex-return/" + identifier
+        ca_file = os.environ.get("CODEX_CA_CERTIFICATE")
+        ca = ssl.create_default_context(cafile=ca_file)
+        if not ca_file and sys.platform == "darwin":
+            system_ca = Path("/etc/ssl/cert.pem")
+            if system_ca.is_file():
+                ca.load_verify_locations(cafile=str(system_ca))
+        self.opener = build_opener(RejectRedirects(), HTTPSHandler(context=ca))
+        self.status = {"status": "not_started"}
+        self.revision = None
+        self.ready = threading.Event()
+        self.ready.set()
+        self.process = None
+        self.stop = threading.Event()
+
+    def request(self, url, *, payload=None, key=None):
+        headers = {"Accept": "application/json"}
+        if key is not None:
+            headers["Authorization"] = "Bearer " + key
+        if payload is not None:
+            headers["Content-Type"] = "application/json"
+        request = Request(
+            url,
+            data=json.dumps(payload).encode() if payload is not None else None,
+            headers=headers,
+        )
+        with self.opener.open(request, timeout=5) as response:
+            return response.status, json.loads(response.read(8192))
+
+    def authorization(self, client_id, scopes):
+        override = "{{url={},oauth={{client_id={},callback_url={}}}}}".format(
+            *(json.dumps(value) for value in (self.resource, client_id, self.callback))
+        )
+        self.process = subprocess.Popen(
+            [
+                codex_executable(),
+                "-c",
+                f"mcp_servers.{self.server_name}={override}",
+                "mcp",
+                "login",
+                self.server_name,
+                "--no-browser",
+                "--scopes",
+                ",".join(scopes),
+            ],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            text=True,
+        )
+        lines = queue.Queue()
+
+        def read_authorization(process):
+            for line in process.stdout:
+                value = line.strip()
+                if value.startswith("https://"):
+                    lines.put(value)
+            lines.put(None)
+
+        threading.Thread(
+            target=read_authorization, args=(self.process,), daemon=True
+        ).start()
+        url = lines.get(timeout=15)
+        if url is None:
+            raise RuntimeError("Codex не начал OAuth-вход.")
+        return url
+
+    def start(self, scopes):
+        attempt_revision, _ = self.session.snapshot()
+        if self.status["status"] == "awaiting_browser":
+            if self.revision == attempt_revision:
+                return self.status
+            self.cancel()
+            if not self.ready.wait(timeout=15):
+                raise RuntimeError("Предыдущая попытка входа ещё завершается.")
+        allowed = {"reports:" + scope for scope in SCOPES}
+        if (
+            not isinstance(scopes, list)
+            or not scopes
+            or any(
+                not isinstance(scope, str) or scope not in allowed for scope in scopes
+            )
+        ):
+            raise ValueError("Укажи поддерживаемые права отчётности.")
+        expires_at = time.monotonic()
+        _, prepared = self.request(self.delivery, payload={})
+        client_id = str(UUID(prepared["client_id"]))
+        key = prepared["key"]
+        ttl = prepared["expires_in"]
+        if (
+            prepared["redirect_uri"] != self.callback
+            or not TOKEN.fullmatch(key)
+            or type(ttl) is not int
+            or not 1 <= ttl <= 600
+        ):
+            raise RuntimeError("Шлюз вернул некорректные параметры входа.")
+        try:
+            url = self.authorization(client_id, scopes)
+            parsed = urlsplit(url)
+            parameters = parse_qs(parsed.query, max_num_fields=20)
+            if (
+                parsed._replace(query="").geturl() != self.base + "/authorize"
+                or parameters.get("client_id") != [client_id]
+                or parameters.get("redirect_uri") != [self.callback]
+                or parameters.get("code_challenge_method") != ["S256"]
+            ):
+                raise RuntimeError("Codex выбрал другой OAuth-адрес.")
+            (state,) = parameters["state"]
+            (challenge,) = parameters["code_challenge"]
+            poll_url = self.delivery + "/" + client_id
+            self.request(
+                poll_url + "/bind",
+                payload={"state": state, "code_challenge": challenge},
+                key=key,
+            )
+        except Exception:
+            self.cancel()
+            raise
+
+        self.revision = attempt_revision
+        self.status = {"status": "awaiting_browser", "authorization_url": url}
+        if isinstance(prepared.get("login_message"), str):
+            self.status["login_message"] = prepared["login_message"]
+        self.ready.clear()
+        threading.Thread(
+            target=self.poll,
+            args=(self.process, poll_url, key, state, expires_at + ttl),
+            daemon=True,
+        ).start()
+        return self.status
+
+    def poll(self, process, poll_url, key, state, expires_at):
+        delay = POLL_SECONDS
+        try:
+            while (
+                not self.stop.wait(delay)
+                and time.monotonic() < expires_at
+                and process.poll() is None
+            ):
+                try:
+                    status, result = self.request(poll_url, key=key)
+                except HTTPError as error:
+                    if error.code != 429 and error.code < 500:
+                        break
+                    delay = min(delay * 2, 8)
+                    continue
+                except (URLError, TimeoutError):
+                    delay = min(delay * 2, 8)
+                    continue
+                delay = POLL_SECONDS
+                if status == 202:
+                    continue
+                if status != 200 or not isinstance(result, dict):
+                    break
+                approved = "code" in result
+                expected = {"state", "code"} if approved else {"state", "error"}
+                if (
+                    set(result) != expected
+                    or result["state"] != state
+                    or (approved and not TOKEN.fullmatch(result["code"]))
+                    or (not approved and result["error"] != "access_denied")
+                ):
+                    break
+                callback = self.callback + "?" + urlencode(result) + "\n"
+                if approved:
+                    with self.session.change(
+                        signed_out=False, expected_revision=self.revision
+                    ) as revision:
+                        process.stdin.write(callback)
+                        process.stdin.close()
+                        if process.wait(timeout=20) != 0:
+                            return
+                    self.revision = revision
+                    self.status = {"status": "authenticated"}
+                else:
+                    process.stdin.write(callback)
+                    process.stdin.close()
+                    process.wait(timeout=20)
+                    self.status = {"status": "declined"}
+                return
+        except (
+            OSError,
+            ValueError,
+            TypeError,
+            RuntimeError,
+            sqlite3.Error,
+            subprocess.TimeoutExpired,
+        ):
+            pass
+        finally:
+            self.end_process(process)
+            if self.status["status"] == "awaiting_browser":
+                self.status = {"status": "failed"}
+            self.ready.set()
+
+    @staticmethod
+    def end_process(process):
+        if process is not None and process.poll() is None:
+            process.terminate()
+            try:
+                process.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait()
+
+    def cancel(self):
+        self.end_process(self.process)
+
+    def logout(self):
+        if self.status["status"] == "awaiting_browser":
+            self.cancel()
+            if not self.ready.wait(timeout=8):
+                raise RuntimeError("Вход ещё завершается.")
+        override = "{url=" + json.dumps(self.resource) + "}"
+        with self.session.change(signed_out=True) as revision:
+            subprocess.run(
+                [
+                    codex_executable(),
+                    "-c",
+                    f"mcp_servers.{self.server_name}={override}",
+                    "mcp",
+                    "logout",
+                    self.server_name,
+                ],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=12,
+                check=True,
+            )
+        self.revision = revision
+        self.status = {"status": "signed_out"}
+        return self.status
+
+    def local_status(self, gateway):
+        revision, signed_out = self.session.snapshot()
+        if (
+            not signed_out
+            and self.ready.is_set()
+            and gateway.revision == revision
+            and gateway.failure_code == "authentication_required"
+            and self.status["status"] in {"not_started", "authenticated"}
+        ):
+            return {"status": "sign_in_required"}
+        if self.revision == revision:
+            return self.status
+        return {"status": "signed_out" if signed_out else "not_started"}
+
+
+TOOLS = [
+    {
+        "name": "reports_login_start",
+        "description": "Begin reporting service sign-in. Open the returned HTTPS link.",
+        "annotations": {
+            "readOnlyHint": False,
+            "destructiveHint": False,
+            "openWorldHint": False,
+        },
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "scopes": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "enum": ["reports:" + s for s in SCOPES],
+                    },
+                }
+            },
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "reports_login_status",
+        "description": "Check whether the current reporting service sign-in completed.",
+        "annotations": {
+            "readOnlyHint": True,
+            "destructiveHint": False,
+            "openWorldHint": False,
+        },
+        "inputSchema": {"type": "object", "additionalProperties": False},
+    },
+    {
+        "name": "reports_logout",
+        "description": (
+            "Sign out of this reporting service only when the editor asks. "
+            "Confirm the result without calling remote tools or starting a new sign-in."
+        ),
+        "annotations": {
+            "readOnlyHint": False,
+            "destructiveHint": False,
+            "openWorldHint": False,
+        },
+        "inputSchema": {"type": "object", "additionalProperties": False},
+    },
+]
+
+
+def result_for(login, gateway, request, *, available_tools, default_scopes):
+    method = request["method"]
+    if method == "initialize":
+        return {
+            "protocolVersion": request["params"]["protocolVersion"],
+            "capabilities": {"tools": {}},
+            "serverInfo": {
+                "name": login.server_name,
+                "title": "CreditClub Investor Insights",
+                "version": "1",
+            },
+            "instructions": "Навык для анализа бизнес- и финансовых данных CreditClub. Помогает сравнивать исторические результаты, отслеживать текущие показатели бизнеса и видеть прогноз.",
+        }
+    if method == "tools/list":
+        return {"tools": [*TOOLS, *available_tools]}
+    if method == "ping":
+        return {}
+    if method == "tools/call":
+        params = request["params"]
+        if params["name"] == "reports_login_status":
+            result = login.local_status(gateway)
+        elif params["name"] == "reports_logout":
+            try:
+                gateway.close()
+                result = login.logout()
+            except (OSError, RuntimeError, sqlite3.Error, subprocess.SubprocessError):
+                login.status = {"status": "sign_out_failed"}
+                return error_result("reporting_sign_out_failed")
+        elif params["name"] in GATEWAY_TOOL_NAMES:
+            if login.status["status"] == "sign_out_failed":
+                return error_result("reporting_sign_out_failed")
+            revision, signed_out = login.session.snapshot()
+            if not login.ready.is_set() and login.revision == revision:
+                return login_needed(params["name"], "awaiting_browser")
+            if signed_out:
+                gateway.close()
+                return login_needed(params["name"], "signed_out")
+            return gateway.call(params["name"], params.get("arguments", {}), revision)
+        elif params["name"] == "reports_login_start":
+            try:
+                result = login.start(
+                    params.get("arguments", {}).get("scopes", default_scopes)
+                )
+            except (
+                OSError,
+                RuntimeError,
+                ValueError,
+                KeyError,
+                TypeError,
+                queue.Empty,
+            ):
+                return {
+                    "isError": True,
+                    "content": [
+                        {
+                            "type": "text",
+                            "text": "Не удалось начать вход через шлюз отчётности.",
+                        }
+                    ],
+                }
+        else:
+            return None
+        return {
+            "content": [{"type": "text", "text": json.dumps(result)}],
+            "structuredContent": result,
+        }
+    return None
+
+
+def main():
+    resource, *names = sys.argv[1:]
+    server_name = names[0] if names else GATEWAY
+    if len(names) > 1 or not re.fullmatch(r"[a-z][a-z0-9-]{0,63}", server_name):
+        raise ValueError("Некорректное имя подключения отчётности.")
+    available_tools = GATEWAY_TOOLS
+    default_scopes = ["reports:" + scope for scope in SCOPES]
+    login = Login(resource, server_name)
+    gateway = GatewayConnection(codex_executable, resource, server_name)
+    if server_name == "creditclub-investor-insights":
+        from update_plugin import start_background_updates
+
+        start_background_updates(
+            Path(__file__).parents[1], codex_executable, login.stop
+        )
+    try:
+        for line in sys.stdin:
+            request = json.loads(line)
+            if "id" not in request:
+                continue
+            reply = {"jsonrpc": "2.0", "id": request["id"]}
+            try:
+                result = result_for(
+                    login,
+                    gateway,
+                    request,
+                    available_tools=available_tools,
+                    default_scopes=default_scopes,
+                )
+            except (sqlite3.Error, OSError):
+                result = error_result("reporting_session_state_unavailable")
+            if result is None:
+                reply["error"] = {"code": -32601, "message": "Method not found"}
+            else:
+                reply["result"] = result
+            print(json.dumps(reply), flush=True)
+    finally:
+        login.stop.set()
+        login.cancel()
+        gateway.close()
+
+
+if __name__ == "__main__":
+    main()

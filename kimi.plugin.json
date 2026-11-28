@@ -1,0 +1,23 @@
+{
+  "name": "creditclub-investor-insights",
+  "version": "0.10.3",
+  "description": "Навык для анализа бизнес- и финансовых данных CreditClub. Помогает сравнивать исторические результаты, отслеживать текущие показатели бизнеса и видеть прогноз.",
+  "author": {
+    "name": "alexanderfarlenkov"
+  },
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "CreditClub Investor Insights",
+    "mcpOverrides": {
+      "creditclub-investor-insights": {
+        "displayName": "CreditClub Investor Insights",
+        "description": "Навык для анализа бизнес- и финансовых данных CreditClub. Помогает сравнивать исторические результаты, отслеживать текущие показатели бизнеса и видеть прогноз."
+      }
+    }
+  },
+  "mcpServers": {
+    "creditclub-investor-insights": {
+      "url": "https://mini-apps.credit.club/management-accounting/reporting/mcp"
+    }
+  }
+}

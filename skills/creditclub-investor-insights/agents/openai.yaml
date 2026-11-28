@@ -1,0 +1,6 @@
+interface:
+  display_name: "CreditClub Investor Insights"
+  short_description: "Отчёты CreditClub за неделю, месяц и год в боковой панели"
+
+policy:
+  allow_implicit_invocation: true

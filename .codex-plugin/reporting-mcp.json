@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "creditclub-investor-insights": {
+      "type": "stdio",
+      "command": "python3",
+      "args": [
+        "scripts/codex_oauth_delivery.py",
+        "https://mini-apps.credit.club/management-accounting/reporting/mcp",
+        "creditclub-investor-insights"
+      ],
+      "cwd": ".",
+      "env_vars": [
+        "CODEX_HOME",
+        "CODEX_CA_CERTIFICATE"
+      ],
+      "tool_timeout_sec": 215
+    }
+  }
+}

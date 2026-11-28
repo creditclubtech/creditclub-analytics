@@ -1,0 +1,20 @@
+{
+  "name": "creditclub-reports",
+  "interface": {
+    "displayName": "Credit.Club"
+  },
+  "plugins": [
+    {
+      "name": "creditclub-investor-insights",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "category": "Productivity",
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_USE"
+      }
+    }
+  ]
+}

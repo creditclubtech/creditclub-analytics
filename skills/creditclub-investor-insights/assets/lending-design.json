@@ -1,0 +1,275 @@
+{
+  "version": "1.0",
+  "colors": {
+    "actual": "#3068C6",
+    "scheduled": "#DFE8F1",
+    "channels": {
+      "Партнёрская сеть": "#3068C6",
+      "Органика": "#69A397",
+      "SPA": "#CC8295",
+      "Повторные клиенты": "#9876B0",
+      "Прочее": "#A0A5A9"
+    },
+    "brokerRank": [
+      "#3068C6",
+      "#6692C8",
+      "#63A59A",
+      "#A48B63",
+      "#9876B0"
+    ],
+    "otherBrokers": "#AB96B7",
+    "unnamed": "#B4BAC1",
+    "spaSource": [
+      "#CC8295",
+      "#AF6980",
+      "#9172A1",
+      "#A98CA6",
+      "#BA9B91"
+    ]
+  },
+  "blocks": {
+    "daily-count": {
+      "title": "Количество договоров по дням, шт.",
+      "height": 235,
+      "columns": [
+        "День",
+        "Значение",
+        "Статус",
+        "Заключено",
+        "Назначено"
+      ],
+      "spec": {
+        "type": "bar",
+        "x": "День",
+        "y": "Значение",
+        "showLegend": false,
+        "showValues": true,
+        "startAtZero": true,
+        "valueDecimals": 0
+      }
+    },
+    "daily-amount": {
+      "title": "Сумма договоров по дням, млн ₽",
+      "height": 235,
+      "columns": [
+        "День",
+        "Значение",
+        "Статус",
+        "Заключено",
+        "Назначено"
+      ],
+      "spec": {
+        "type": "bar",
+        "x": "День",
+        "y": "Значение",
+        "showLegend": false,
+        "showValues": true,
+        "startAtZero": true,
+        "valueDecimals": 2
+      }
+    },
+    "monthly-count": {
+      "title": "Количество договоров по месяцам, шт.",
+      "height": 235,
+      "columns": [
+        "Месяц",
+        "Значение",
+        "Статус",
+        "Заключено",
+        "Назначено"
+      ],
+      "spec": {
+        "type": "bar",
+        "x": "Месяц",
+        "y": "Значение",
+        "showLegend": false,
+        "showValues": true,
+        "startAtZero": true,
+        "valueDecimals": 0
+      }
+    },
+    "monthly-amount": {
+      "title": "Сумма договоров по месяцам, млн ₽",
+      "height": 235,
+      "columns": [
+        "Месяц",
+        "Значение",
+        "Статус",
+        "Заключено",
+        "Назначено"
+      ],
+      "spec": {
+        "type": "bar",
+        "x": "Месяц",
+        "y": "Значение",
+        "showLegend": false,
+        "showValues": true,
+        "startAtZero": true,
+        "valueDecimals": 2
+      }
+    },
+    "cumulative-count": {
+      "title": "Договоры с начала {month}, шт.",
+      "height": 235,
+      "columns": [
+        "День",
+        "Заключено",
+        "Прогноз"
+      ],
+      "spec": {
+        "type": "line",
+        "x": "День",
+        "y": [
+          "Заключено",
+          "Прогноз"
+        ],
+        "showLegend": true,
+        "startAtZero": true,
+        "valueDecimals": 0
+      }
+    },
+    "cumulative-amount": {
+      "title": "Сумма с начала {month}, млн ₽",
+      "height": 235,
+      "columns": [
+        "День",
+        "Заключено",
+        "Прогноз"
+      ],
+      "spec": {
+        "type": "line",
+        "x": "День",
+        "y": [
+          "Заключено",
+          "Прогноз"
+        ],
+        "showLegend": true,
+        "startAtZero": true,
+        "valueDecimals": 2
+      }
+    },
+    "channel-count": {
+      "title": "Договоры по каналам, шт.",
+      "height": 275,
+      "columns": [
+        "Канал",
+        "Договоры"
+      ],
+      "spec": {
+        "type": "pie",
+        "category": "Канал",
+        "value": "Договоры",
+        "innerRadius": 0,
+        "showValues": true,
+        "showLegend": true
+      }
+    },
+    "channel-amount": {
+      "title": "Сумма по каналам, млн ₽",
+      "height": 275,
+      "columns": [
+        "Канал",
+        "млн ₽"
+      ],
+      "spec": {
+        "type": "pie",
+        "category": "Канал",
+        "value": "млн ₽",
+        "innerRadius": 0,
+        "showValues": true,
+        "showLegend": true,
+        "valueDecimals": 2
+      }
+    },
+    "broker-amount": {
+      "title": "Партнёрская сеть по брокерам, млн ₽",
+      "height": 270,
+      "columns": [
+        "Брокер",
+        "млн ₽"
+      ],
+      "spec": {
+        "type": "pie",
+        "category": "Брокер",
+        "value": "млн ₽",
+        "innerRadius": 0,
+        "showValues": true,
+        "showLegend": true,
+        "valueDecimals": 2
+      }
+    },
+    "spa-amount": {
+      "title": "Источники SPA, млн ₽",
+      "height": 270,
+      "columns": [
+        "Источник",
+        "млн ₽"
+      ],
+      "spec": {
+        "type": "pie",
+        "category": "Источник",
+        "value": "млн ₽",
+        "innerRadius": 0,
+        "showValues": true,
+        "showLegend": true,
+        "valueDecimals": 2
+      }
+    },
+    "broker-heatmap-amount": {
+      "title": "Сумма договоров по брокерам, млн ₽",
+      "height": 430,
+      "columns": [
+        "Период",
+        "Брокер",
+        "млн ₽",
+        "Договоры"
+      ],
+      "spec": {
+        "type": "heatmap",
+        "x": "Период",
+        "y": "Брокер",
+        "value": "млн ₽",
+        "showValues": false,
+        "missingValues": "gap",
+        "valueFormat": {
+          "style": "decimal",
+          "maximumFractionDigits": 2
+        },
+        "tooltipFields": [
+          {
+            "field": "Договоры",
+            "label": "Договоры, шт."
+          }
+        ]
+      }
+    },
+    "broker-heatmap-count": {
+      "title": "Количество договоров по брокерам, шт.",
+      "height": 430,
+      "columns": [
+        "Период",
+        "Брокер",
+        "млн ₽",
+        "Договоры"
+      ],
+      "spec": {
+        "type": "heatmap",
+        "x": "Период",
+        "y": "Брокер",
+        "value": "Договоры",
+        "showValues": false,
+        "missingValues": "gap",
+        "valueFormat": {
+          "style": "decimal",
+          "maximumFractionDigits": 0
+        },
+        "tooltipFields": [
+          {
+            "field": "млн ₽",
+            "label": "Сумма, млн ₽"
+          }
+        ]
+      }
+    }
+  }
+}
