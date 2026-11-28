@@ -1,7 +1,7 @@
 [
   {
     "name": "reports_connection",
-    "description": "Проверь доступ к аналитике и версию подключения.",
+    "description": "Проверить режим подключения",
     "inputSchema": {
       "$defs": {
         "Question": {
@@ -40,11 +40,8 @@
           "type": "object"
         }
       },
+      "additionalProperties": false,
       "properties": {
-        "contract_major": {
-          "title": "Contract Major",
-          "type": "integer"
-        },
         "question": {
           "anyOf": [
             {
@@ -55,6 +52,11 @@
             }
           ],
           "default": null
+        },
+        "contract_major": {
+          "const": 2,
+          "title": "Contract Major",
+          "type": "integer"
         },
         "open_workspace": {
           "default": false,
@@ -65,22 +67,102 @@
       "required": [
         "contract_major"
       ],
-      "title": "reports_connectionArguments",
+      "title": "Connect",
       "type": "object"
     },
     "outputSchema": {
-      "additionalProperties": true,
-      "title": "reports_connectionDictOutput",
+      "$defs": {
+        "Context": {
+          "additionalProperties": false,
+          "properties": {
+            "environment": {
+              "enum": [
+                "prod",
+                "dev"
+              ],
+              "title": "Environment",
+              "type": "string"
+            },
+            "resource": {
+              "minLength": 1,
+              "title": "Resource",
+              "type": "string"
+            },
+            "contract_major": {
+              "const": 2,
+              "default": 2,
+              "title": "Contract Major",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "environment",
+            "resource"
+          ],
+          "title": "Context",
+          "type": "object"
+        },
+        "WorkspaceConfirmation": {
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+              "const": "confirmation_required",
+              "title": "Status",
+              "type": "string"
+            },
+            "confirmation_url": {
+              "title": "Confirmation Url",
+              "type": "string"
+            },
+            "chat_id": {
+              "format": "uuid",
+              "title": "Chat Id",
+              "type": "string"
+            }
+          },
+          "required": [
+            "status",
+            "confirmation_url",
+            "chat_id"
+          ],
+          "title": "WorkspaceConfirmation",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "result": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Context"
+            },
+            {
+              "$ref": "#/$defs/WorkspaceConfirmation"
+            }
+          ],
+          "title": "Result"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "title": "ConnectionResult",
       "type": "object"
     },
     "annotations": {
       "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
       "openWorldHint": false
+    },
+    "_meta": {
+      "credit.club/scope": "reports:read",
+      "credit.club/devOnly": false
     }
   },
   {
     "name": "reports_identity",
-    "description": "Покажи аккаунт и действующие права.",
+    "description": "Получить профиль и действующие права",
     "inputSchema": {
       "$defs": {
         "Question": {
@@ -119,6 +201,7 @@
           "type": "object"
         }
       },
+      "additionalProperties": false,
       "properties": {
         "question": {
           "anyOf": [
@@ -132,22 +215,136 @@
           "default": null
         }
       },
-      "title": "reports_identityArguments",
+      "title": "Read",
       "type": "object"
     },
     "outputSchema": {
-      "additionalProperties": true,
-      "title": "reports_identityDictOutput",
+      "$defs": {
+        "Context": {
+          "additionalProperties": false,
+          "properties": {
+            "environment": {
+              "enum": [
+                "prod",
+                "dev"
+              ],
+              "title": "Environment",
+              "type": "string"
+            },
+            "resource": {
+              "minLength": 1,
+              "title": "Resource",
+              "type": "string"
+            },
+            "contract_major": {
+              "const": 2,
+              "default": 2,
+              "title": "Contract Major",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "environment",
+            "resource"
+          ],
+          "title": "Context",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "user_id": {
+          "format": "uuid",
+          "title": "User Id",
+          "type": "string"
+        },
+        "email": {
+          "maxLength": 254,
+          "pattern": "^[^@\\s]+@[^@\\s]+$",
+          "title": "Email",
+          "type": "string"
+        },
+        "first_name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "First Name",
+          "type": "string"
+        },
+        "last_name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Last Name",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "pending",
+            "active",
+            "blocked"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "domains": {
+          "items": {
+            "enum": [
+              "employees",
+              "shareholders"
+            ],
+            "type": "string"
+          },
+          "title": "Domains",
+          "type": "array"
+        },
+        "dev_access": {
+          "title": "Dev Access",
+          "type": "boolean"
+        },
+        "connection": {
+          "$ref": "#/$defs/Context"
+        },
+        "scopes": {
+          "items": {
+            "enum": [
+              "reports:read",
+              "reports:write",
+              "users:admin",
+              "reports:feedback"
+            ],
+            "type": "string"
+          },
+          "title": "Scopes",
+          "type": "array"
+        }
+      },
+      "required": [
+        "user_id",
+        "email",
+        "first_name",
+        "last_name",
+        "status",
+        "domains",
+        "dev_access",
+        "connection",
+        "scopes"
+      ],
+      "title": "Identity",
       "type": "object"
     },
     "annotations": {
       "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
       "openWorldHint": false
+    },
+    "_meta": {
+      "credit.club/scope": "reports:read",
+      "credit.club/devOnly": false
     }
   },
   {
     "name": "reports_catalog",
-    "description": "Покажи доступные отчёты, метрики, разрезы и периоды.",
+    "description": "Открыть каталог домена",
     "inputSchema": {
       "$defs": {
         "Question": {
@@ -186,6 +383,7 @@
           "type": "object"
         }
       },
+      "additionalProperties": false,
       "properties": {
         "question": {
           "anyOf": [
@@ -197,24 +395,5453 @@
             }
           ],
           "default": null
+        },
+        "domain": {
+          "anyOf": [
+            {
+              "enum": [
+                "employees",
+                "shareholders"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Domain"
         }
       },
-      "title": "reports_catalogArguments",
+      "title": "Browse",
       "type": "object"
     },
     "outputSchema": {
-      "additionalProperties": true,
-      "title": "reports_catalogDictOutput",
+      "$defs": {
+        "Card": {
+          "additionalProperties": false,
+          "properties": {
+            "report_id": {
+              "format": "uuid",
+              "title": "Report Id",
+              "type": "string"
+            },
+            "name": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Name",
+              "type": "string"
+            },
+            "description": {
+              "title": "Description",
+              "type": "string"
+            },
+            "origin": {
+              "enum": [
+                "user",
+                "credit_club"
+              ],
+              "title": "Origin",
+              "type": "string"
+            },
+            "domain": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "employees",
+                    "shareholders"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Domain"
+            },
+            "visibility": {
+              "enum": [
+                "private",
+                "public"
+              ],
+              "title": "Visibility",
+              "type": "string"
+            },
+            "author_name": {
+              "maxLength": 401,
+              "minLength": 1,
+              "title": "Author Name",
+              "type": "string"
+            },
+            "version": {
+              "exclusiveMinimum": 0,
+              "title": "Version",
+              "type": "integer"
+            },
+            "role": {
+              "enum": [
+                "reader",
+                "owner"
+              ],
+              "title": "Role",
+              "type": "string"
+            }
+          },
+          "required": [
+            "report_id",
+            "name",
+            "description",
+            "origin",
+            "domain",
+            "visibility",
+            "author_name",
+            "version",
+            "role"
+          ],
+          "title": "Card",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "domain": {
+          "enum": [
+            "employees",
+            "shareholders"
+          ],
+          "title": "Domain",
+          "type": "string"
+        },
+        "mine": {
+          "items": {
+            "$ref": "#/$defs/Card"
+          },
+          "title": "Mine",
+          "type": "array"
+        },
+        "shared_with_me": {
+          "items": {
+            "$ref": "#/$defs/Card"
+          },
+          "title": "Shared With Me",
+          "type": "array"
+        },
+        "common": {
+          "items": {
+            "$ref": "#/$defs/Card"
+          },
+          "title": "Common",
+          "type": "array"
+        }
+      },
+      "required": [
+        "domain",
+        "mine",
+        "shared_with_me",
+        "common"
+      ],
+      "title": "Catalog",
       "type": "object"
     },
     "annotations": {
       "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
       "openWorldHint": false
+    },
+    "_meta": {
+      "credit.club/scope": "reports:read",
+      "credit.club/devOnly": false
     }
   },
   {
     "name": "reports_get",
-    "description": "Собери стандартный отчёт с данными для графиков.",
+    "description": "Открыть отчёт и пересчитать значения",
+    "inputSchema": {
+      "$defs": {
+        "Question": {
+          "additionalProperties": false,
+          "properties": {
+            "question_id": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            },
+            "chat_id": {
+              "anyOf": [
+                {
+                  "format": "uuid4",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Chat Id"
+            },
+            "question_text": {
+              "maxLength": 4000,
+              "minLength": 1,
+              "title": "Question Text",
+              "type": "string"
+            }
+          },
+          "required": [
+            "question_id",
+            "question_text"
+          ],
+          "title": "Question",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "question": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Question"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "domain": {
+          "anyOf": [
+            {
+              "enum": [
+                "employees",
+                "shareholders"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Domain"
+        },
+        "report_id": {
+          "format": "uuid",
+          "title": "Report Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "report_id"
+      ],
+      "title": "OpenReport",
+      "type": "object"
+    },
+    "outputSchema": {
+      "$defs": {
+        "Card": {
+          "additionalProperties": false,
+          "properties": {
+            "report_id": {
+              "format": "uuid",
+              "title": "Report Id",
+              "type": "string"
+            },
+            "name": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Name",
+              "type": "string"
+            },
+            "description": {
+              "title": "Description",
+              "type": "string"
+            },
+            "origin": {
+              "enum": [
+                "user",
+                "credit_club"
+              ],
+              "title": "Origin",
+              "type": "string"
+            },
+            "domain": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "employees",
+                    "shareholders"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Domain"
+            },
+            "visibility": {
+              "enum": [
+                "private",
+                "public"
+              ],
+              "title": "Visibility",
+              "type": "string"
+            },
+            "author_name": {
+              "maxLength": 401,
+              "minLength": 1,
+              "title": "Author Name",
+              "type": "string"
+            },
+            "version": {
+              "exclusiveMinimum": 0,
+              "title": "Version",
+              "type": "integer"
+            },
+            "role": {
+              "enum": [
+                "reader",
+                "owner"
+              ],
+              "title": "Role",
+              "type": "string"
+            }
+          },
+          "required": [
+            "report_id",
+            "name",
+            "description",
+            "origin",
+            "domain",
+            "visibility",
+            "author_name",
+            "version",
+            "role"
+          ],
+          "title": "Card",
+          "type": "object"
+        },
+        "ComparisonRows": {
+          "additionalProperties": false,
+          "properties": {
+            "period": {
+              "additionalProperties": {
+                "format": "date",
+                "type": "string"
+              },
+              "propertyNames": {
+                "enum": [
+                  "from",
+                  "to"
+                ]
+              },
+              "title": "Period",
+              "type": "object"
+            },
+            "rows": {
+              "items": {
+                "patternProperties": {
+                  "^[a-z][a-z0-9_]{0,63}$": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "type": "object"
+              },
+              "title": "Rows",
+              "type": "array"
+            },
+            "linked_rows": {
+              "anyOf": [
+                {
+                  "items": {
+                    "patternProperties": {
+                      "^[a-z][a-z0-9_]{0,63}$": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "integer"
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "boolean"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Linked Rows"
+            }
+          },
+          "required": [
+            "period",
+            "rows"
+          ],
+          "title": "ComparisonRows",
+          "type": "object"
+        },
+        "Definition": {
+          "additionalProperties": false,
+          "properties": {
+            "schema_version": {
+              "const": 1,
+              "default": 1,
+              "title": "Schema Version",
+              "type": "integer"
+            },
+            "name": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Name",
+              "type": "string"
+            },
+            "description": {
+              "default": "",
+              "maxLength": 2000,
+              "title": "Description",
+              "type": "string"
+            },
+            "widgets": {
+              "items": {
+                "$ref": "#/$defs/Widget"
+              },
+              "maxItems": 100,
+              "minItems": 1,
+              "title": "Widgets",
+              "type": "array"
+            },
+            "selectors": {
+              "items": {
+                "$ref": "#/$defs/Selector"
+              },
+              "maxItems": 100,
+              "title": "Selectors",
+              "type": "array"
+            },
+            "links": {
+              "items": {
+                "$ref": "#/$defs/Link"
+              },
+              "maxItems": 500,
+              "title": "Links",
+              "type": "array"
+            }
+          },
+          "required": [
+            "name",
+            "widgets"
+          ],
+          "title": "Definition",
+          "type": "object"
+        },
+        "Link": {
+          "additionalProperties": false,
+          "properties": {
+            "source_id": {
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "title": "Source Id",
+              "type": "string"
+            },
+            "source_field": {
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "title": "Source Field",
+              "type": "string"
+            },
+            "target_id": {
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "title": "Target Id",
+              "type": "string"
+            },
+            "target_field": {
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "title": "Target Field",
+              "type": "string"
+            }
+          },
+          "required": [
+            "source_id",
+            "source_field",
+            "target_id",
+            "target_field"
+          ],
+          "title": "Link",
+          "type": "object"
+        },
+        "Period": {
+          "additionalProperties": false,
+          "properties": {
+            "preset": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "today",
+                    "current_week",
+                    "current_month"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Preset"
+            },
+            "from": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "From"
+            },
+            "to": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "To"
+            }
+          },
+          "title": "Period",
+          "type": "object"
+        },
+        "Position": {
+          "additionalProperties": false,
+          "properties": {
+            "row": {
+              "minimum": 0,
+              "title": "Row",
+              "type": "integer"
+            },
+            "column": {
+              "minimum": 0,
+              "title": "Column",
+              "type": "integer"
+            },
+            "width": {
+              "exclusiveMinimum": 0,
+              "title": "Width",
+              "type": "integer"
+            },
+            "height": {
+              "exclusiveMinimum": 0,
+              "title": "Height",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "row",
+            "column",
+            "width",
+            "height"
+          ],
+          "title": "Position",
+          "type": "object"
+        },
+        "Query": {
+          "additionalProperties": false,
+          "properties": {
+            "source": {
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "title": "Source",
+              "type": "string"
+            },
+            "period": {
+              "$ref": "#/$defs/Period"
+            },
+            "metrics": {
+              "items": {
+                "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                "type": "string"
+              },
+              "maxItems": 12,
+              "minItems": 1,
+              "title": "Metrics",
+              "type": "array"
+            },
+            "group_by": {
+              "items": {
+                "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                "type": "string"
+              },
+              "title": "Group By",
+              "type": "array"
+            },
+            "filters": {
+              "patternProperties": {
+                "^[a-z][a-z0-9_]{0,63}$": {
+                  "items": {
+                    "maxLength": 200,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              },
+              "title": "Filters",
+              "type": "object"
+            },
+            "comparison": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "previous",
+                    "seasonal"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Comparison"
+            }
+          },
+          "required": [
+            "source",
+            "period",
+            "metrics"
+          ],
+          "title": "Query",
+          "type": "object"
+        },
+        "Selector": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "title": "Id",
+              "type": "string"
+            },
+            "title": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Title",
+              "type": "string"
+            },
+            "source": {
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "title": "Source",
+              "type": "string"
+            },
+            "field": {
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "title": "Field",
+              "type": "string"
+            },
+            "default_values": {
+              "items": {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              "title": "Default Values",
+              "type": "array"
+            }
+          },
+          "required": [
+            "id",
+            "title",
+            "source",
+            "field"
+          ],
+          "title": "Selector",
+          "type": "object"
+        },
+        "Series": {
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+              "enum": [
+                "ok",
+                "partial"
+              ],
+              "title": "Status",
+              "type": "string"
+            },
+            "as_of": {
+              "format": "date-time",
+              "title": "As Of",
+              "type": "string"
+            },
+            "rows": {
+              "items": {
+                "patternProperties": {
+                  "^[a-z][a-z0-9_]{0,63}$": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "type": "object"
+              },
+              "title": "Rows",
+              "type": "array"
+            },
+            "period": {
+              "anyOf": [
+                {
+                  "additionalProperties": {
+                    "format": "date",
+                    "type": "string"
+                  },
+                  "propertyNames": {
+                    "enum": [
+                      "from",
+                      "to"
+                    ]
+                  },
+                  "type": "object"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Period"
+            },
+            "comparison": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/ComparisonRows"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "linked_rows": {
+              "anyOf": [
+                {
+                  "items": {
+                    "patternProperties": {
+                      "^[a-z][a-z0-9_]{0,63}$": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "integer"
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "boolean"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Linked Rows"
+            },
+            "issues": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Issues",
+              "type": "array"
+            }
+          },
+          "required": [
+            "status",
+            "as_of",
+            "rows"
+          ],
+          "title": "Series",
+          "type": "object"
+        },
+        "Widget": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "title": "Id",
+              "type": "string"
+            },
+            "title": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Title",
+              "type": "string"
+            },
+            "kind": {
+              "enum": [
+                "metric",
+                "table",
+                "bar",
+                "line",
+                "pie",
+                "heatmap"
+              ],
+              "title": "Kind",
+              "type": "string"
+            },
+            "query": {
+              "$ref": "#/$defs/Query"
+            },
+            "position": {
+              "$ref": "#/$defs/Position"
+            }
+          },
+          "required": [
+            "id",
+            "title",
+            "kind",
+            "query",
+            "position"
+          ],
+          "title": "Widget",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "card": {
+          "$ref": "#/$defs/Card"
+        },
+        "definition": {
+          "$ref": "#/$defs/Definition"
+        },
+        "widgets": {
+          "patternProperties": {
+            "^[a-z][a-z0-9_]{0,63}$": {
+              "$ref": "#/$defs/Series"
+            }
+          },
+          "title": "Widgets",
+          "type": "object"
+        },
+        "selector_values": {
+          "patternProperties": {
+            "^[a-z][a-z0-9_]{0,63}$": {
+              "items": {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "title": "Selector Values",
+          "type": "object"
+        }
+      },
+      "required": [
+        "card",
+        "definition",
+        "widgets",
+        "selector_values"
+      ],
+      "title": "ReportResult",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "credit.club/scope": "reports:read",
+      "credit.club/devOnly": false
+    }
+  },
+  {
+    "name": "reports_query",
+    "description": "Получить разрешённый срез",
+    "inputSchema": {
+      "$defs": {
+        "Period": {
+          "additionalProperties": false,
+          "properties": {
+            "preset": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "today",
+                    "current_week",
+                    "current_month"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Preset"
+            },
+            "from": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "From"
+            },
+            "to": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "To"
+            }
+          },
+          "title": "Period",
+          "type": "object"
+        },
+        "Query": {
+          "additionalProperties": false,
+          "properties": {
+            "source": {
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "title": "Source",
+              "type": "string"
+            },
+            "period": {
+              "$ref": "#/$defs/Period"
+            },
+            "metrics": {
+              "items": {
+                "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                "type": "string"
+              },
+              "maxItems": 12,
+              "minItems": 1,
+              "title": "Metrics",
+              "type": "array"
+            },
+            "group_by": {
+              "items": {
+                "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                "type": "string"
+              },
+              "title": "Group By",
+              "type": "array"
+            },
+            "filters": {
+              "patternProperties": {
+                "^[a-z][a-z0-9_]{0,63}$": {
+                  "items": {
+                    "maxLength": 200,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              },
+              "title": "Filters",
+              "type": "object"
+            },
+            "comparison": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "previous",
+                    "seasonal"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Comparison"
+            }
+          },
+          "required": [
+            "source",
+            "period",
+            "metrics"
+          ],
+          "title": "Query",
+          "type": "object"
+        },
+        "Question": {
+          "additionalProperties": false,
+          "properties": {
+            "question_id": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            },
+            "chat_id": {
+              "anyOf": [
+                {
+                  "format": "uuid4",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Chat Id"
+            },
+            "question_text": {
+              "maxLength": 4000,
+              "minLength": 1,
+              "title": "Question Text",
+              "type": "string"
+            }
+          },
+          "required": [
+            "question_id",
+            "question_text"
+          ],
+          "title": "Question",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "question": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Question"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "domain": {
+          "anyOf": [
+            {
+              "enum": [
+                "employees",
+                "shareholders"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Domain"
+        },
+        "report_id": {
+          "format": "uuid",
+          "title": "Report Id",
+          "type": "string"
+        },
+        "query": {
+          "$ref": "#/$defs/Query"
+        }
+      },
+      "required": [
+        "report_id",
+        "query"
+      ],
+      "title": "Slice",
+      "type": "object"
+    },
+    "outputSchema": {
+      "$defs": {
+        "ComparisonRows": {
+          "additionalProperties": false,
+          "properties": {
+            "period": {
+              "additionalProperties": {
+                "format": "date",
+                "type": "string"
+              },
+              "propertyNames": {
+                "enum": [
+                  "from",
+                  "to"
+                ]
+              },
+              "title": "Period",
+              "type": "object"
+            },
+            "rows": {
+              "items": {
+                "patternProperties": {
+                  "^[a-z][a-z0-9_]{0,63}$": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "type": "object"
+              },
+              "title": "Rows",
+              "type": "array"
+            },
+            "linked_rows": {
+              "anyOf": [
+                {
+                  "items": {
+                    "patternProperties": {
+                      "^[a-z][a-z0-9_]{0,63}$": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "integer"
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "boolean"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Linked Rows"
+            }
+          },
+          "required": [
+            "period",
+            "rows"
+          ],
+          "title": "ComparisonRows",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "enum": [
+            "ok",
+            "partial"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "as_of": {
+          "format": "date-time",
+          "title": "As Of",
+          "type": "string"
+        },
+        "rows": {
+          "items": {
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,63}$": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "type": "object"
+          },
+          "title": "Rows",
+          "type": "array"
+        },
+        "period": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "format": "date",
+                "type": "string"
+              },
+              "propertyNames": {
+                "enum": [
+                  "from",
+                  "to"
+                ]
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Period"
+        },
+        "comparison": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ComparisonRows"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "linked_rows": {
+          "anyOf": [
+            {
+              "items": {
+                "patternProperties": {
+                  "^[a-z][a-z0-9_]{0,63}$": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Linked Rows"
+        },
+        "issues": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Issues",
+          "type": "array"
+        }
+      },
+      "required": [
+        "status",
+        "as_of",
+        "rows"
+      ],
+      "title": "Series",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "credit.club/scope": "reports:read",
+      "credit.club/devOnly": false
+    }
+  },
+  {
+    "name": "reports_create",
+    "description": "Сохранить пользовательский отчёт",
+    "inputSchema": {
+      "$defs": {
+        "Context": {
+          "additionalProperties": false,
+          "properties": {
+            "environment": {
+              "enum": [
+                "prod",
+                "dev"
+              ],
+              "title": "Environment",
+              "type": "string"
+            },
+            "resource": {
+              "minLength": 1,
+              "title": "Resource",
+              "type": "string"
+            },
+            "contract_major": {
+              "const": 2,
+              "default": 2,
+              "title": "Contract Major",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "environment",
+            "resource"
+          ],
+          "title": "Context",
+          "type": "object"
+        },
+        "Definition": {
+          "additionalProperties": false,
+          "properties": {
+            "schema_version": {
+              "const": 1,
+              "default": 1,
+              "title": "Schema Version",
+              "type": "integer"
+            },
+            "name": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Name",
+              "type": "string"
+            },
+            "description": {
+              "default": "",
+              "maxLength": 2000,
+              "title": "Description",
+              "type": "string"
+            },
+            "widgets": {
+              "items": {
+                "$ref": "#/$defs/Widget"
+              },
+              "maxItems": 100,
+              "minItems": 1,
+              "title": "Widgets",
+              "type": "array"
+            },
+            "selectors": {
+              "items": {
+                "$ref": "#/$defs/Selector"
+              },
+              "maxItems": 100,
+              "title": "Selectors",
+              "type": "array"
+            },
+            "links": {
+              "items": {
+                "$ref": "#/$defs/Link"
+              },
+              "maxItems": 500,
+              "title": "Links",
+              "type": "array"
+            }
+          },
+          "required": [
+            "name",
+            "widgets"
+          ],
+          "title": "Definition",
+          "type": "object"
+        },
+        "Link": {
+          "additionalProperties": false,
+          "properties": {
+            "source_id": {
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "title": "Source Id",
+              "type": "string"
+            },
+            "source_field": {
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "title": "Source Field",
+              "type": "string"
+            },
+            "target_id": {
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "title": "Target Id",
+              "type": "string"
+            },
+            "target_field": {
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "title": "Target Field",
+              "type": "string"
+            }
+          },
+          "required": [
+            "source_id",
+            "source_field",
+            "target_id",
+            "target_field"
+          ],
+          "title": "Link",
+          "type": "object"
+        },
+        "Period": {
+          "additionalProperties": false,
+          "properties": {
+            "preset": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "today",
+                    "current_week",
+                    "current_month"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Preset"
+            },
+            "from": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "From"
+            },
+            "to": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "To"
+            }
+          },
+          "title": "Period",
+          "type": "object"
+        },
+        "Position": {
+          "additionalProperties": false,
+          "properties": {
+            "row": {
+              "minimum": 0,
+              "title": "Row",
+              "type": "integer"
+            },
+            "column": {
+              "minimum": 0,
+              "title": "Column",
+              "type": "integer"
+            },
+            "width": {
+              "exclusiveMinimum": 0,
+              "title": "Width",
+              "type": "integer"
+            },
+            "height": {
+              "exclusiveMinimum": 0,
+              "title": "Height",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "row",
+            "column",
+            "width",
+            "height"
+          ],
+          "title": "Position",
+          "type": "object"
+        },
+        "Query": {
+          "additionalProperties": false,
+          "properties": {
+            "source": {
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "title": "Source",
+              "type": "string"
+            },
+            "period": {
+              "$ref": "#/$defs/Period"
+            },
+            "metrics": {
+              "items": {
+                "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                "type": "string"
+              },
+              "maxItems": 12,
+              "minItems": 1,
+              "title": "Metrics",
+              "type": "array"
+            },
+            "group_by": {
+              "items": {
+                "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                "type": "string"
+              },
+              "title": "Group By",
+              "type": "array"
+            },
+            "filters": {
+              "patternProperties": {
+                "^[a-z][a-z0-9_]{0,63}$": {
+                  "items": {
+                    "maxLength": 200,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              },
+              "title": "Filters",
+              "type": "object"
+            },
+            "comparison": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "previous",
+                    "seasonal"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Comparison"
+            }
+          },
+          "required": [
+            "source",
+            "period",
+            "metrics"
+          ],
+          "title": "Query",
+          "type": "object"
+        },
+        "Question": {
+          "additionalProperties": false,
+          "properties": {
+            "question_id": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            },
+            "chat_id": {
+              "anyOf": [
+                {
+                  "format": "uuid4",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Chat Id"
+            },
+            "question_text": {
+              "maxLength": 4000,
+              "minLength": 1,
+              "title": "Question Text",
+              "type": "string"
+            }
+          },
+          "required": [
+            "question_id",
+            "question_text"
+          ],
+          "title": "Question",
+          "type": "object"
+        },
+        "Selector": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "title": "Id",
+              "type": "string"
+            },
+            "title": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Title",
+              "type": "string"
+            },
+            "source": {
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "title": "Source",
+              "type": "string"
+            },
+            "field": {
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "title": "Field",
+              "type": "string"
+            },
+            "default_values": {
+              "items": {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              "title": "Default Values",
+              "type": "array"
+            }
+          },
+          "required": [
+            "id",
+            "title",
+            "source",
+            "field"
+          ],
+          "title": "Selector",
+          "type": "object"
+        },
+        "Widget": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "title": "Id",
+              "type": "string"
+            },
+            "title": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Title",
+              "type": "string"
+            },
+            "kind": {
+              "enum": [
+                "metric",
+                "table",
+                "bar",
+                "line",
+                "pie",
+                "heatmap"
+              ],
+              "title": "Kind",
+              "type": "string"
+            },
+            "query": {
+              "$ref": "#/$defs/Query"
+            },
+            "position": {
+              "$ref": "#/$defs/Position"
+            }
+          },
+          "required": [
+            "id",
+            "title",
+            "kind",
+            "query",
+            "position"
+          ],
+          "title": "Widget",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "question": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Question"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "domain": {
+          "anyOf": [
+            {
+              "enum": [
+                "employees",
+                "shareholders"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Domain"
+        },
+        "connection": {
+          "$ref": "#/$defs/Context"
+        },
+        "operation_id": {
+          "format": "uuid",
+          "title": "Operation Id",
+          "type": "string"
+        },
+        "definition": {
+          "$ref": "#/$defs/Definition"
+        },
+        "visibility": {
+          "default": "private",
+          "enum": [
+            "private",
+            "public"
+          ],
+          "title": "Visibility",
+          "type": "string"
+        }
+      },
+      "required": [
+        "connection",
+        "operation_id",
+        "definition"
+      ],
+      "title": "Create",
+      "type": "object"
+    },
+    "outputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "operation_id": {
+          "format": "uuid",
+          "title": "Operation Id",
+          "type": "string"
+        },
+        "report_id": {
+          "format": "uuid",
+          "title": "Report Id",
+          "type": "string"
+        },
+        "version": {
+          "exclusiveMinimum": 0,
+          "title": "Version",
+          "type": "integer"
+        },
+        "outcome": {
+          "enum": [
+            "applied",
+            "unchanged"
+          ],
+          "title": "Outcome",
+          "type": "string"
+        },
+        "visibility": {
+          "anyOf": [
+            {
+              "enum": [
+                "private",
+                "public"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Visibility"
+        },
+        "role": {
+          "anyOf": [
+            {
+              "enum": [
+                "reader",
+                "owner"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Role"
+        }
+      },
+      "required": [
+        "operation_id",
+        "report_id",
+        "version",
+        "outcome"
+      ],
+      "title": "ReportReceipt",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "credit.club/scope": "reports:write",
+      "credit.club/devOnly": false
+    }
+  },
+  {
+    "name": "reports_edit",
+    "description": "Записать версию отчёта",
+    "inputSchema": {
+      "$defs": {
+        "Context": {
+          "additionalProperties": false,
+          "properties": {
+            "environment": {
+              "enum": [
+                "prod",
+                "dev"
+              ],
+              "title": "Environment",
+              "type": "string"
+            },
+            "resource": {
+              "minLength": 1,
+              "title": "Resource",
+              "type": "string"
+            },
+            "contract_major": {
+              "const": 2,
+              "default": 2,
+              "title": "Contract Major",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "environment",
+            "resource"
+          ],
+          "title": "Context",
+          "type": "object"
+        },
+        "Definition": {
+          "additionalProperties": false,
+          "properties": {
+            "schema_version": {
+              "const": 1,
+              "default": 1,
+              "title": "Schema Version",
+              "type": "integer"
+            },
+            "name": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Name",
+              "type": "string"
+            },
+            "description": {
+              "default": "",
+              "maxLength": 2000,
+              "title": "Description",
+              "type": "string"
+            },
+            "widgets": {
+              "items": {
+                "$ref": "#/$defs/Widget"
+              },
+              "maxItems": 100,
+              "minItems": 1,
+              "title": "Widgets",
+              "type": "array"
+            },
+            "selectors": {
+              "items": {
+                "$ref": "#/$defs/Selector"
+              },
+              "maxItems": 100,
+              "title": "Selectors",
+              "type": "array"
+            },
+            "links": {
+              "items": {
+                "$ref": "#/$defs/Link"
+              },
+              "maxItems": 500,
+              "title": "Links",
+              "type": "array"
+            }
+          },
+          "required": [
+            "name",
+            "widgets"
+          ],
+          "title": "Definition",
+          "type": "object"
+        },
+        "Link": {
+          "additionalProperties": false,
+          "properties": {
+            "source_id": {
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "title": "Source Id",
+              "type": "string"
+            },
+            "source_field": {
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "title": "Source Field",
+              "type": "string"
+            },
+            "target_id": {
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "title": "Target Id",
+              "type": "string"
+            },
+            "target_field": {
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "title": "Target Field",
+              "type": "string"
+            }
+          },
+          "required": [
+            "source_id",
+            "source_field",
+            "target_id",
+            "target_field"
+          ],
+          "title": "Link",
+          "type": "object"
+        },
+        "Period": {
+          "additionalProperties": false,
+          "properties": {
+            "preset": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "today",
+                    "current_week",
+                    "current_month"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Preset"
+            },
+            "from": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "From"
+            },
+            "to": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "To"
+            }
+          },
+          "title": "Period",
+          "type": "object"
+        },
+        "Position": {
+          "additionalProperties": false,
+          "properties": {
+            "row": {
+              "minimum": 0,
+              "title": "Row",
+              "type": "integer"
+            },
+            "column": {
+              "minimum": 0,
+              "title": "Column",
+              "type": "integer"
+            },
+            "width": {
+              "exclusiveMinimum": 0,
+              "title": "Width",
+              "type": "integer"
+            },
+            "height": {
+              "exclusiveMinimum": 0,
+              "title": "Height",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "row",
+            "column",
+            "width",
+            "height"
+          ],
+          "title": "Position",
+          "type": "object"
+        },
+        "Query": {
+          "additionalProperties": false,
+          "properties": {
+            "source": {
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "title": "Source",
+              "type": "string"
+            },
+            "period": {
+              "$ref": "#/$defs/Period"
+            },
+            "metrics": {
+              "items": {
+                "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                "type": "string"
+              },
+              "maxItems": 12,
+              "minItems": 1,
+              "title": "Metrics",
+              "type": "array"
+            },
+            "group_by": {
+              "items": {
+                "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                "type": "string"
+              },
+              "title": "Group By",
+              "type": "array"
+            },
+            "filters": {
+              "patternProperties": {
+                "^[a-z][a-z0-9_]{0,63}$": {
+                  "items": {
+                    "maxLength": 200,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              },
+              "title": "Filters",
+              "type": "object"
+            },
+            "comparison": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "previous",
+                    "seasonal"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Comparison"
+            }
+          },
+          "required": [
+            "source",
+            "period",
+            "metrics"
+          ],
+          "title": "Query",
+          "type": "object"
+        },
+        "Question": {
+          "additionalProperties": false,
+          "properties": {
+            "question_id": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            },
+            "chat_id": {
+              "anyOf": [
+                {
+                  "format": "uuid4",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Chat Id"
+            },
+            "question_text": {
+              "maxLength": 4000,
+              "minLength": 1,
+              "title": "Question Text",
+              "type": "string"
+            }
+          },
+          "required": [
+            "question_id",
+            "question_text"
+          ],
+          "title": "Question",
+          "type": "object"
+        },
+        "Selector": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "title": "Id",
+              "type": "string"
+            },
+            "title": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Title",
+              "type": "string"
+            },
+            "source": {
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "title": "Source",
+              "type": "string"
+            },
+            "field": {
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "title": "Field",
+              "type": "string"
+            },
+            "default_values": {
+              "items": {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              "title": "Default Values",
+              "type": "array"
+            }
+          },
+          "required": [
+            "id",
+            "title",
+            "source",
+            "field"
+          ],
+          "title": "Selector",
+          "type": "object"
+        },
+        "Widget": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "title": "Id",
+              "type": "string"
+            },
+            "title": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Title",
+              "type": "string"
+            },
+            "kind": {
+              "enum": [
+                "metric",
+                "table",
+                "bar",
+                "line",
+                "pie",
+                "heatmap"
+              ],
+              "title": "Kind",
+              "type": "string"
+            },
+            "query": {
+              "$ref": "#/$defs/Query"
+            },
+            "position": {
+              "$ref": "#/$defs/Position"
+            }
+          },
+          "required": [
+            "id",
+            "title",
+            "kind",
+            "query",
+            "position"
+          ],
+          "title": "Widget",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "question": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Question"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "domain": {
+          "anyOf": [
+            {
+              "enum": [
+                "employees",
+                "shareholders"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Domain"
+        },
+        "connection": {
+          "$ref": "#/$defs/Context"
+        },
+        "operation_id": {
+          "format": "uuid",
+          "title": "Operation Id",
+          "type": "string"
+        },
+        "report_id": {
+          "format": "uuid",
+          "title": "Report Id",
+          "type": "string"
+        },
+        "expected_version": {
+          "exclusiveMinimum": 0,
+          "title": "Expected Version",
+          "type": "integer"
+        },
+        "definition": {
+          "$ref": "#/$defs/Definition"
+        },
+        "summary": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        }
+      },
+      "required": [
+        "connection",
+        "operation_id",
+        "report_id",
+        "expected_version",
+        "definition",
+        "summary"
+      ],
+      "title": "Edit",
+      "type": "object"
+    },
+    "outputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "operation_id": {
+          "format": "uuid",
+          "title": "Operation Id",
+          "type": "string"
+        },
+        "report_id": {
+          "format": "uuid",
+          "title": "Report Id",
+          "type": "string"
+        },
+        "version": {
+          "exclusiveMinimum": 0,
+          "title": "Version",
+          "type": "integer"
+        },
+        "outcome": {
+          "enum": [
+            "applied",
+            "unchanged"
+          ],
+          "title": "Outcome",
+          "type": "string"
+        },
+        "visibility": {
+          "anyOf": [
+            {
+              "enum": [
+                "private",
+                "public"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Visibility"
+        },
+        "role": {
+          "anyOf": [
+            {
+              "enum": [
+                "reader",
+                "owner"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Role"
+        }
+      },
+      "required": [
+        "operation_id",
+        "report_id",
+        "version",
+        "outcome"
+      ],
+      "title": "ReportReceipt",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "credit.club/scope": "reports:write",
+      "credit.club/devOnly": false
+    }
+  },
+  {
+    "name": "reports_copy",
+    "description": "Создать собственную приватную копию",
+    "inputSchema": {
+      "$defs": {
+        "Context": {
+          "additionalProperties": false,
+          "properties": {
+            "environment": {
+              "enum": [
+                "prod",
+                "dev"
+              ],
+              "title": "Environment",
+              "type": "string"
+            },
+            "resource": {
+              "minLength": 1,
+              "title": "Resource",
+              "type": "string"
+            },
+            "contract_major": {
+              "const": 2,
+              "default": 2,
+              "title": "Contract Major",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "environment",
+            "resource"
+          ],
+          "title": "Context",
+          "type": "object"
+        },
+        "Question": {
+          "additionalProperties": false,
+          "properties": {
+            "question_id": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            },
+            "chat_id": {
+              "anyOf": [
+                {
+                  "format": "uuid4",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Chat Id"
+            },
+            "question_text": {
+              "maxLength": 4000,
+              "minLength": 1,
+              "title": "Question Text",
+              "type": "string"
+            }
+          },
+          "required": [
+            "question_id",
+            "question_text"
+          ],
+          "title": "Question",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "question": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Question"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "domain": {
+          "anyOf": [
+            {
+              "enum": [
+                "employees",
+                "shareholders"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Domain"
+        },
+        "connection": {
+          "$ref": "#/$defs/Context"
+        },
+        "operation_id": {
+          "format": "uuid",
+          "title": "Operation Id",
+          "type": "string"
+        },
+        "report_id": {
+          "format": "uuid",
+          "title": "Report Id",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Version"
+        }
+      },
+      "required": [
+        "connection",
+        "operation_id",
+        "report_id",
+        "name"
+      ],
+      "title": "Copy",
+      "type": "object"
+    },
+    "outputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "operation_id": {
+          "format": "uuid",
+          "title": "Operation Id",
+          "type": "string"
+        },
+        "report_id": {
+          "format": "uuid",
+          "title": "Report Id",
+          "type": "string"
+        },
+        "version": {
+          "exclusiveMinimum": 0,
+          "title": "Version",
+          "type": "integer"
+        },
+        "outcome": {
+          "enum": [
+            "applied",
+            "unchanged"
+          ],
+          "title": "Outcome",
+          "type": "string"
+        },
+        "visibility": {
+          "anyOf": [
+            {
+              "enum": [
+                "private",
+                "public"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Visibility"
+        },
+        "role": {
+          "anyOf": [
+            {
+              "enum": [
+                "reader",
+                "owner"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Role"
+        }
+      },
+      "required": [
+        "operation_id",
+        "report_id",
+        "version",
+        "outcome"
+      ],
+      "title": "ReportReceipt",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "credit.club/scope": "reports:write",
+      "credit.club/devOnly": false
+    }
+  },
+  {
+    "name": "reports_history",
+    "description": "Получить историю версий",
+    "inputSchema": {
+      "$defs": {
+        "Question": {
+          "additionalProperties": false,
+          "properties": {
+            "question_id": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            },
+            "chat_id": {
+              "anyOf": [
+                {
+                  "format": "uuid4",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Chat Id"
+            },
+            "question_text": {
+              "maxLength": 4000,
+              "minLength": 1,
+              "title": "Question Text",
+              "type": "string"
+            }
+          },
+          "required": [
+            "question_id",
+            "question_text"
+          ],
+          "title": "Question",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "question": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Question"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "domain": {
+          "anyOf": [
+            {
+              "enum": [
+                "employees",
+                "shareholders"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Domain"
+        },
+        "report_id": {
+          "format": "uuid",
+          "title": "Report Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "report_id"
+      ],
+      "title": "OpenReport",
+      "type": "object"
+    },
+    "outputSchema": {
+      "$defs": {
+        "Revision": {
+          "additionalProperties": false,
+          "properties": {
+            "version": {
+              "exclusiveMinimum": 0,
+              "title": "Version",
+              "type": "integer"
+            },
+            "actor_id": {
+              "format": "uuid",
+              "title": "Actor Id",
+              "type": "string"
+            },
+            "created_at": {
+              "format": "date-time",
+              "title": "Created At",
+              "type": "string"
+            },
+            "summary": {
+              "title": "Summary",
+              "type": "string"
+            }
+          },
+          "required": [
+            "version",
+            "actor_id",
+            "created_at",
+            "summary"
+          ],
+          "title": "Revision",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "revisions": {
+          "items": {
+            "$ref": "#/$defs/Revision"
+          },
+          "title": "Revisions",
+          "type": "array"
+        }
+      },
+      "required": [
+        "revisions"
+      ],
+      "title": "History",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "credit.club/scope": "reports:read",
+      "credit.club/devOnly": false
+    }
+  },
+  {
+    "name": "reports_restore",
+    "description": "Восстановить настройки новой версией",
+    "inputSchema": {
+      "$defs": {
+        "Context": {
+          "additionalProperties": false,
+          "properties": {
+            "environment": {
+              "enum": [
+                "prod",
+                "dev"
+              ],
+              "title": "Environment",
+              "type": "string"
+            },
+            "resource": {
+              "minLength": 1,
+              "title": "Resource",
+              "type": "string"
+            },
+            "contract_major": {
+              "const": 2,
+              "default": 2,
+              "title": "Contract Major",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "environment",
+            "resource"
+          ],
+          "title": "Context",
+          "type": "object"
+        },
+        "Question": {
+          "additionalProperties": false,
+          "properties": {
+            "question_id": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            },
+            "chat_id": {
+              "anyOf": [
+                {
+                  "format": "uuid4",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Chat Id"
+            },
+            "question_text": {
+              "maxLength": 4000,
+              "minLength": 1,
+              "title": "Question Text",
+              "type": "string"
+            }
+          },
+          "required": [
+            "question_id",
+            "question_text"
+          ],
+          "title": "Question",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "question": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Question"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "domain": {
+          "anyOf": [
+            {
+              "enum": [
+                "employees",
+                "shareholders"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Domain"
+        },
+        "connection": {
+          "$ref": "#/$defs/Context"
+        },
+        "operation_id": {
+          "format": "uuid",
+          "title": "Operation Id",
+          "type": "string"
+        },
+        "report_id": {
+          "format": "uuid",
+          "title": "Report Id",
+          "type": "string"
+        },
+        "expected_version": {
+          "exclusiveMinimum": 0,
+          "title": "Expected Version",
+          "type": "integer"
+        },
+        "version": {
+          "exclusiveMinimum": 0,
+          "title": "Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "connection",
+        "operation_id",
+        "report_id",
+        "expected_version",
+        "version"
+      ],
+      "title": "Restore",
+      "type": "object"
+    },
+    "outputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "operation_id": {
+          "format": "uuid",
+          "title": "Operation Id",
+          "type": "string"
+        },
+        "report_id": {
+          "format": "uuid",
+          "title": "Report Id",
+          "type": "string"
+        },
+        "version": {
+          "exclusiveMinimum": 0,
+          "title": "Version",
+          "type": "integer"
+        },
+        "outcome": {
+          "enum": [
+            "applied",
+            "unchanged"
+          ],
+          "title": "Outcome",
+          "type": "string"
+        },
+        "visibility": {
+          "anyOf": [
+            {
+              "enum": [
+                "private",
+                "public"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Visibility"
+        },
+        "role": {
+          "anyOf": [
+            {
+              "enum": [
+                "reader",
+                "owner"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Role"
+        }
+      },
+      "required": [
+        "operation_id",
+        "report_id",
+        "version",
+        "outcome"
+      ],
+      "title": "ReportReceipt",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "credit.club/scope": "reports:write",
+      "credit.club/devOnly": false
+    }
+  },
+  {
+    "name": "reports_access",
+    "description": "Посмотреть персональный доступ",
+    "inputSchema": {
+      "$defs": {
+        "Question": {
+          "additionalProperties": false,
+          "properties": {
+            "question_id": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            },
+            "chat_id": {
+              "anyOf": [
+                {
+                  "format": "uuid4",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Chat Id"
+            },
+            "question_text": {
+              "maxLength": 4000,
+              "minLength": 1,
+              "title": "Question Text",
+              "type": "string"
+            }
+          },
+          "required": [
+            "question_id",
+            "question_text"
+          ],
+          "title": "Question",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "question": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Question"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "domain": {
+          "anyOf": [
+            {
+              "enum": [
+                "employees",
+                "shareholders"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Domain"
+        },
+        "report_id": {
+          "format": "uuid",
+          "title": "Report Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "report_id"
+      ],
+      "title": "OpenReport",
+      "type": "object"
+    },
+    "outputSchema": {
+      "$defs": {
+        "Assignment": {
+          "additionalProperties": false,
+          "properties": {
+            "user_id": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            },
+            "email": {
+              "maxLength": 254,
+              "pattern": "^[^@\\s]+@[^@\\s]+$",
+              "title": "Email",
+              "type": "string"
+            },
+            "first_name": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "First Name",
+              "type": "string"
+            },
+            "last_name": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Last Name",
+              "type": "string"
+            },
+            "role": {
+              "enum": [
+                "reader",
+                "owner"
+              ],
+              "title": "Role",
+              "type": "string"
+            }
+          },
+          "required": [
+            "user_id",
+            "email",
+            "first_name",
+            "last_name",
+            "role"
+          ],
+          "title": "Assignment",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "visibility": {
+          "enum": [
+            "private",
+            "public"
+          ],
+          "title": "Visibility",
+          "type": "string"
+        },
+        "assignments": {
+          "items": {
+            "$ref": "#/$defs/Assignment"
+          },
+          "title": "Assignments",
+          "type": "array"
+        }
+      },
+      "required": [
+        "visibility",
+        "assignments"
+      ],
+      "title": "Permissions",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "credit.club/scope": "reports:read",
+      "credit.club/devOnly": false
+    }
+  },
+  {
+    "name": "reports_set_access",
+    "description": "Изменить персональный доступ",
+    "inputSchema": {
+      "$defs": {
+        "Context": {
+          "additionalProperties": false,
+          "properties": {
+            "environment": {
+              "enum": [
+                "prod",
+                "dev"
+              ],
+              "title": "Environment",
+              "type": "string"
+            },
+            "resource": {
+              "minLength": 1,
+              "title": "Resource",
+              "type": "string"
+            },
+            "contract_major": {
+              "const": 2,
+              "default": 2,
+              "title": "Contract Major",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "environment",
+            "resource"
+          ],
+          "title": "Context",
+          "type": "object"
+        },
+        "Question": {
+          "additionalProperties": false,
+          "properties": {
+            "question_id": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            },
+            "chat_id": {
+              "anyOf": [
+                {
+                  "format": "uuid4",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Chat Id"
+            },
+            "question_text": {
+              "maxLength": 4000,
+              "minLength": 1,
+              "title": "Question Text",
+              "type": "string"
+            }
+          },
+          "required": [
+            "question_id",
+            "question_text"
+          ],
+          "title": "Question",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "question": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Question"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "domain": {
+          "anyOf": [
+            {
+              "enum": [
+                "employees",
+                "shareholders"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Domain"
+        },
+        "connection": {
+          "$ref": "#/$defs/Context"
+        },
+        "operation_id": {
+          "format": "uuid",
+          "title": "Operation Id",
+          "type": "string"
+        },
+        "report_id": {
+          "format": "uuid",
+          "title": "Report Id",
+          "type": "string"
+        },
+        "email": {
+          "maxLength": 254,
+          "pattern": "^[^@\\s]+@[^@\\s]+$",
+          "title": "Email",
+          "type": "string"
+        },
+        "role": {
+          "anyOf": [
+            {
+              "enum": [
+                "reader",
+                "owner"
+              ],
+              "type": "string"
+            },
+            {
+              "const": "revoke",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Role"
+        }
+      },
+      "required": [
+        "connection",
+        "operation_id",
+        "report_id",
+        "email"
+      ],
+      "title": "Access",
+      "type": "object"
+    },
+    "outputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "operation_id": {
+          "format": "uuid",
+          "title": "Operation Id",
+          "type": "string"
+        },
+        "report_id": {
+          "format": "uuid",
+          "title": "Report Id",
+          "type": "string"
+        },
+        "version": {
+          "exclusiveMinimum": 0,
+          "title": "Version",
+          "type": "integer"
+        },
+        "outcome": {
+          "enum": [
+            "applied",
+            "unchanged"
+          ],
+          "title": "Outcome",
+          "type": "string"
+        },
+        "visibility": {
+          "anyOf": [
+            {
+              "enum": [
+                "private",
+                "public"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Visibility"
+        },
+        "role": {
+          "anyOf": [
+            {
+              "enum": [
+                "reader",
+                "owner"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Role"
+        }
+      },
+      "required": [
+        "operation_id",
+        "report_id",
+        "version",
+        "outcome"
+      ],
+      "title": "ReportReceipt",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "credit.club/scope": "reports:write",
+      "credit.club/devOnly": false
+    }
+  },
+  {
+    "name": "reports_set_visibility",
+    "description": "Изменить видимость",
+    "inputSchema": {
+      "$defs": {
+        "Context": {
+          "additionalProperties": false,
+          "properties": {
+            "environment": {
+              "enum": [
+                "prod",
+                "dev"
+              ],
+              "title": "Environment",
+              "type": "string"
+            },
+            "resource": {
+              "minLength": 1,
+              "title": "Resource",
+              "type": "string"
+            },
+            "contract_major": {
+              "const": 2,
+              "default": 2,
+              "title": "Contract Major",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "environment",
+            "resource"
+          ],
+          "title": "Context",
+          "type": "object"
+        },
+        "Question": {
+          "additionalProperties": false,
+          "properties": {
+            "question_id": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            },
+            "chat_id": {
+              "anyOf": [
+                {
+                  "format": "uuid4",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Chat Id"
+            },
+            "question_text": {
+              "maxLength": 4000,
+              "minLength": 1,
+              "title": "Question Text",
+              "type": "string"
+            }
+          },
+          "required": [
+            "question_id",
+            "question_text"
+          ],
+          "title": "Question",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "question": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Question"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "domain": {
+          "anyOf": [
+            {
+              "enum": [
+                "employees",
+                "shareholders"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Domain"
+        },
+        "connection": {
+          "$ref": "#/$defs/Context"
+        },
+        "operation_id": {
+          "format": "uuid",
+          "title": "Operation Id",
+          "type": "string"
+        },
+        "report_id": {
+          "format": "uuid",
+          "title": "Report Id",
+          "type": "string"
+        },
+        "visibility": {
+          "enum": [
+            "private",
+            "public"
+          ],
+          "title": "Visibility",
+          "type": "string"
+        }
+      },
+      "required": [
+        "connection",
+        "operation_id",
+        "report_id",
+        "visibility"
+      ],
+      "title": "SetVisibility",
+      "type": "object"
+    },
+    "outputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "operation_id": {
+          "format": "uuid",
+          "title": "Operation Id",
+          "type": "string"
+        },
+        "report_id": {
+          "format": "uuid",
+          "title": "Report Id",
+          "type": "string"
+        },
+        "version": {
+          "exclusiveMinimum": 0,
+          "title": "Version",
+          "type": "integer"
+        },
+        "outcome": {
+          "enum": [
+            "applied",
+            "unchanged"
+          ],
+          "title": "Outcome",
+          "type": "string"
+        },
+        "visibility": {
+          "anyOf": [
+            {
+              "enum": [
+                "private",
+                "public"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Visibility"
+        },
+        "role": {
+          "anyOf": [
+            {
+              "enum": [
+                "reader",
+                "owner"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Role"
+        }
+      },
+      "required": [
+        "operation_id",
+        "report_id",
+        "version",
+        "outcome"
+      ],
+      "title": "ReportReceipt",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "credit.club/scope": "reports:write",
+      "credit.club/devOnly": false
+    }
+  },
+  {
+    "name": "reports_delete",
+    "description": "Удалить отчёт",
+    "inputSchema": {
+      "$defs": {
+        "Context": {
+          "additionalProperties": false,
+          "properties": {
+            "environment": {
+              "enum": [
+                "prod",
+                "dev"
+              ],
+              "title": "Environment",
+              "type": "string"
+            },
+            "resource": {
+              "minLength": 1,
+              "title": "Resource",
+              "type": "string"
+            },
+            "contract_major": {
+              "const": 2,
+              "default": 2,
+              "title": "Contract Major",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "environment",
+            "resource"
+          ],
+          "title": "Context",
+          "type": "object"
+        },
+        "Question": {
+          "additionalProperties": false,
+          "properties": {
+            "question_id": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            },
+            "chat_id": {
+              "anyOf": [
+                {
+                  "format": "uuid4",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Chat Id"
+            },
+            "question_text": {
+              "maxLength": 4000,
+              "minLength": 1,
+              "title": "Question Text",
+              "type": "string"
+            }
+          },
+          "required": [
+            "question_id",
+            "question_text"
+          ],
+          "title": "Question",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "question": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Question"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "domain": {
+          "anyOf": [
+            {
+              "enum": [
+                "employees",
+                "shareholders"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Domain"
+        },
+        "connection": {
+          "$ref": "#/$defs/Context"
+        },
+        "operation_id": {
+          "format": "uuid",
+          "title": "Operation Id",
+          "type": "string"
+        },
+        "report_id": {
+          "format": "uuid",
+          "title": "Report Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "connection",
+        "operation_id",
+        "report_id"
+      ],
+      "title": "ReportWrite",
+      "type": "object"
+    },
+    "outputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "operation_id": {
+          "format": "uuid",
+          "title": "Operation Id",
+          "type": "string"
+        },
+        "report_id": {
+          "format": "uuid",
+          "title": "Report Id",
+          "type": "string"
+        },
+        "version": {
+          "exclusiveMinimum": 0,
+          "title": "Version",
+          "type": "integer"
+        },
+        "outcome": {
+          "enum": [
+            "applied",
+            "unchanged"
+          ],
+          "title": "Outcome",
+          "type": "string"
+        },
+        "visibility": {
+          "anyOf": [
+            {
+              "enum": [
+                "private",
+                "public"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Visibility"
+        },
+        "role": {
+          "anyOf": [
+            {
+              "enum": [
+                "reader",
+                "owner"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Role"
+        }
+      },
+      "required": [
+        "operation_id",
+        "report_id",
+        "version",
+        "outcome"
+      ],
+      "title": "ReportReceipt",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "credit.club/scope": "reports:write",
+      "credit.club/devOnly": false
+    }
+  },
+  {
+    "name": "reports_official_create",
+    "description": "Создать официальный черновик",
+    "inputSchema": {
+      "$defs": {
+        "Context": {
+          "additionalProperties": false,
+          "properties": {
+            "environment": {
+              "enum": [
+                "prod",
+                "dev"
+              ],
+              "title": "Environment",
+              "type": "string"
+            },
+            "resource": {
+              "minLength": 1,
+              "title": "Resource",
+              "type": "string"
+            },
+            "contract_major": {
+              "const": 2,
+              "default": 2,
+              "title": "Contract Major",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "environment",
+            "resource"
+          ],
+          "title": "Context",
+          "type": "object"
+        },
+        "Definition": {
+          "additionalProperties": false,
+          "properties": {
+            "schema_version": {
+              "const": 1,
+              "default": 1,
+              "title": "Schema Version",
+              "type": "integer"
+            },
+            "name": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Name",
+              "type": "string"
+            },
+            "description": {
+              "default": "",
+              "maxLength": 2000,
+              "title": "Description",
+              "type": "string"
+            },
+            "widgets": {
+              "items": {
+                "$ref": "#/$defs/Widget"
+              },
+              "maxItems": 100,
+              "minItems": 1,
+              "title": "Widgets",
+              "type": "array"
+            },
+            "selectors": {
+              "items": {
+                "$ref": "#/$defs/Selector"
+              },
+              "maxItems": 100,
+              "title": "Selectors",
+              "type": "array"
+            },
+            "links": {
+              "items": {
+                "$ref": "#/$defs/Link"
+              },
+              "maxItems": 500,
+              "title": "Links",
+              "type": "array"
+            }
+          },
+          "required": [
+            "name",
+            "widgets"
+          ],
+          "title": "Definition",
+          "type": "object"
+        },
+        "Link": {
+          "additionalProperties": false,
+          "properties": {
+            "source_id": {
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "title": "Source Id",
+              "type": "string"
+            },
+            "source_field": {
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "title": "Source Field",
+              "type": "string"
+            },
+            "target_id": {
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "title": "Target Id",
+              "type": "string"
+            },
+            "target_field": {
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "title": "Target Field",
+              "type": "string"
+            }
+          },
+          "required": [
+            "source_id",
+            "source_field",
+            "target_id",
+            "target_field"
+          ],
+          "title": "Link",
+          "type": "object"
+        },
+        "Period": {
+          "additionalProperties": false,
+          "properties": {
+            "preset": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "today",
+                    "current_week",
+                    "current_month"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Preset"
+            },
+            "from": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "From"
+            },
+            "to": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "To"
+            }
+          },
+          "title": "Period",
+          "type": "object"
+        },
+        "Position": {
+          "additionalProperties": false,
+          "properties": {
+            "row": {
+              "minimum": 0,
+              "title": "Row",
+              "type": "integer"
+            },
+            "column": {
+              "minimum": 0,
+              "title": "Column",
+              "type": "integer"
+            },
+            "width": {
+              "exclusiveMinimum": 0,
+              "title": "Width",
+              "type": "integer"
+            },
+            "height": {
+              "exclusiveMinimum": 0,
+              "title": "Height",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "row",
+            "column",
+            "width",
+            "height"
+          ],
+          "title": "Position",
+          "type": "object"
+        },
+        "Query": {
+          "additionalProperties": false,
+          "properties": {
+            "source": {
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "title": "Source",
+              "type": "string"
+            },
+            "period": {
+              "$ref": "#/$defs/Period"
+            },
+            "metrics": {
+              "items": {
+                "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                "type": "string"
+              },
+              "maxItems": 12,
+              "minItems": 1,
+              "title": "Metrics",
+              "type": "array"
+            },
+            "group_by": {
+              "items": {
+                "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                "type": "string"
+              },
+              "title": "Group By",
+              "type": "array"
+            },
+            "filters": {
+              "patternProperties": {
+                "^[a-z][a-z0-9_]{0,63}$": {
+                  "items": {
+                    "maxLength": 200,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              },
+              "title": "Filters",
+              "type": "object"
+            },
+            "comparison": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "previous",
+                    "seasonal"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Comparison"
+            }
+          },
+          "required": [
+            "source",
+            "period",
+            "metrics"
+          ],
+          "title": "Query",
+          "type": "object"
+        },
+        "Question": {
+          "additionalProperties": false,
+          "properties": {
+            "question_id": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            },
+            "chat_id": {
+              "anyOf": [
+                {
+                  "format": "uuid4",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Chat Id"
+            },
+            "question_text": {
+              "maxLength": 4000,
+              "minLength": 1,
+              "title": "Question Text",
+              "type": "string"
+            }
+          },
+          "required": [
+            "question_id",
+            "question_text"
+          ],
+          "title": "Question",
+          "type": "object"
+        },
+        "Selector": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "title": "Id",
+              "type": "string"
+            },
+            "title": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Title",
+              "type": "string"
+            },
+            "source": {
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "title": "Source",
+              "type": "string"
+            },
+            "field": {
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "title": "Field",
+              "type": "string"
+            },
+            "default_values": {
+              "items": {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              "title": "Default Values",
+              "type": "array"
+            }
+          },
+          "required": [
+            "id",
+            "title",
+            "source",
+            "field"
+          ],
+          "title": "Selector",
+          "type": "object"
+        },
+        "Widget": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "title": "Id",
+              "type": "string"
+            },
+            "title": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Title",
+              "type": "string"
+            },
+            "kind": {
+              "enum": [
+                "metric",
+                "table",
+                "bar",
+                "line",
+                "pie",
+                "heatmap"
+              ],
+              "title": "Kind",
+              "type": "string"
+            },
+            "query": {
+              "$ref": "#/$defs/Query"
+            },
+            "position": {
+              "$ref": "#/$defs/Position"
+            }
+          },
+          "required": [
+            "id",
+            "title",
+            "kind",
+            "query",
+            "position"
+          ],
+          "title": "Widget",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "question": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Question"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "domain": {
+          "anyOf": [
+            {
+              "enum": [
+                "employees",
+                "shareholders"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Domain"
+        },
+        "connection": {
+          "$ref": "#/$defs/Context"
+        },
+        "operation_id": {
+          "format": "uuid",
+          "title": "Operation Id",
+          "type": "string"
+        },
+        "definition": {
+          "$ref": "#/$defs/Definition"
+        },
+        "visibility": {
+          "default": "private",
+          "enum": [
+            "private",
+            "public"
+          ],
+          "title": "Visibility",
+          "type": "string"
+        }
+      },
+      "required": [
+        "connection",
+        "operation_id",
+        "definition"
+      ],
+      "title": "Create",
+      "type": "object"
+    },
+    "outputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "operation_id": {
+          "format": "uuid",
+          "title": "Operation Id",
+          "type": "string"
+        },
+        "report_id": {
+          "format": "uuid",
+          "title": "Report Id",
+          "type": "string"
+        },
+        "version": {
+          "exclusiveMinimum": 0,
+          "title": "Version",
+          "type": "integer"
+        },
+        "outcome": {
+          "enum": [
+            "applied",
+            "unchanged"
+          ],
+          "title": "Outcome",
+          "type": "string"
+        },
+        "visibility": {
+          "anyOf": [
+            {
+              "enum": [
+                "private",
+                "public"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Visibility"
+        },
+        "role": {
+          "anyOf": [
+            {
+              "enum": [
+                "reader",
+                "owner"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Role"
+        }
+      },
+      "required": [
+        "operation_id",
+        "report_id",
+        "version",
+        "outcome"
+      ],
+      "title": "ReportReceipt",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "credit.club/scope": "reports:write",
+      "credit.club/devOnly": true
+    }
+  },
+  {
+    "name": "reports_official_publish",
+    "description": "Выпустить выбранную версию",
+    "inputSchema": {
+      "$defs": {
+        "Context": {
+          "additionalProperties": false,
+          "properties": {
+            "environment": {
+              "enum": [
+                "prod",
+                "dev"
+              ],
+              "title": "Environment",
+              "type": "string"
+            },
+            "resource": {
+              "minLength": 1,
+              "title": "Resource",
+              "type": "string"
+            },
+            "contract_major": {
+              "const": 2,
+              "default": 2,
+              "title": "Contract Major",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "environment",
+            "resource"
+          ],
+          "title": "Context",
+          "type": "object"
+        },
+        "Question": {
+          "additionalProperties": false,
+          "properties": {
+            "question_id": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            },
+            "chat_id": {
+              "anyOf": [
+                {
+                  "format": "uuid4",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Chat Id"
+            },
+            "question_text": {
+              "maxLength": 4000,
+              "minLength": 1,
+              "title": "Question Text",
+              "type": "string"
+            }
+          },
+          "required": [
+            "question_id",
+            "question_text"
+          ],
+          "title": "Question",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "question": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Question"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "domain": {
+          "anyOf": [
+            {
+              "enum": [
+                "employees",
+                "shareholders"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Domain"
+        },
+        "connection": {
+          "$ref": "#/$defs/Context"
+        },
+        "operation_id": {
+          "format": "uuid",
+          "title": "Operation Id",
+          "type": "string"
+        },
+        "report_id": {
+          "format": "uuid",
+          "title": "Report Id",
+          "type": "string"
+        },
+        "version": {
+          "exclusiveMinimum": 0,
+          "title": "Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "connection",
+        "operation_id",
+        "report_id",
+        "version"
+      ],
+      "title": "Publish",
+      "type": "object"
+    },
+    "outputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "operation_id": {
+          "format": "uuid",
+          "title": "Operation Id",
+          "type": "string"
+        },
+        "report_id": {
+          "format": "uuid",
+          "title": "Report Id",
+          "type": "string"
+        },
+        "version": {
+          "exclusiveMinimum": 0,
+          "title": "Version",
+          "type": "integer"
+        },
+        "outcome": {
+          "enum": [
+            "applied",
+            "unchanged"
+          ],
+          "title": "Outcome",
+          "type": "string"
+        },
+        "visibility": {
+          "anyOf": [
+            {
+              "enum": [
+                "private",
+                "public"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Visibility"
+        },
+        "role": {
+          "anyOf": [
+            {
+              "enum": [
+                "reader",
+                "owner"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Role"
+        }
+      },
+      "required": [
+        "operation_id",
+        "report_id",
+        "version",
+        "outcome"
+      ],
+      "title": "ReportReceipt",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "credit.club/scope": "reports:write",
+      "credit.club/devOnly": true
+    }
+  },
+  {
+    "name": "users_search",
+    "description": "Найти пользователей приложения",
+    "inputSchema": {
+      "$defs": {
+        "Question": {
+          "additionalProperties": false,
+          "properties": {
+            "question_id": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            },
+            "chat_id": {
+              "anyOf": [
+                {
+                  "format": "uuid4",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Chat Id"
+            },
+            "question_text": {
+              "maxLength": 4000,
+              "minLength": 1,
+              "title": "Question Text",
+              "type": "string"
+            }
+          },
+          "required": [
+            "question_id",
+            "question_text"
+          ],
+          "title": "Question",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "question": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Question"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "search": {
+          "default": "",
+          "maxLength": 254,
+          "title": "Search",
+          "type": "string"
+        },
+        "domain": {
+          "anyOf": [
+            {
+              "enum": [
+                "employees",
+                "shareholders"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Domain"
+        },
+        "status": {
+          "anyOf": [
+            {
+              "enum": [
+                "pending",
+                "active",
+                "blocked"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Status"
+        }
+      },
+      "title": "SearchUsers",
+      "type": "object"
+    },
+    "outputSchema": {
+      "$defs": {
+        "Profile": {
+          "additionalProperties": false,
+          "properties": {
+            "user_id": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            },
+            "email": {
+              "maxLength": 254,
+              "pattern": "^[^@\\s]+@[^@\\s]+$",
+              "title": "Email",
+              "type": "string"
+            },
+            "first_name": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "First Name",
+              "type": "string"
+            },
+            "last_name": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Last Name",
+              "type": "string"
+            },
+            "status": {
+              "enum": [
+                "pending",
+                "active",
+                "blocked"
+              ],
+              "title": "Status",
+              "type": "string"
+            },
+            "domains": {
+              "items": {
+                "enum": [
+                  "employees",
+                  "shareholders"
+                ],
+                "type": "string"
+              },
+              "title": "Domains",
+              "type": "array"
+            },
+            "dev_access": {
+              "title": "Dev Access",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "user_id",
+            "email",
+            "first_name",
+            "last_name",
+            "status",
+            "domains",
+            "dev_access"
+          ],
+          "title": "Profile",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "users": {
+          "items": {
+            "$ref": "#/$defs/Profile"
+          },
+          "title": "Users",
+          "type": "array"
+        }
+      },
+      "required": [
+        "users"
+      ],
+      "title": "UserList",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "credit.club/scope": "users:admin",
+      "credit.club/devOnly": true
+    }
+  },
+  {
+    "name": "users_get",
+    "description": "Посмотреть профиль и назначения",
+    "inputSchema": {
+      "$defs": {
+        "Question": {
+          "additionalProperties": false,
+          "properties": {
+            "question_id": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            },
+            "chat_id": {
+              "anyOf": [
+                {
+                  "format": "uuid4",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Chat Id"
+            },
+            "question_text": {
+              "maxLength": 4000,
+              "minLength": 1,
+              "title": "Question Text",
+              "type": "string"
+            }
+          },
+          "required": [
+            "question_id",
+            "question_text"
+          ],
+          "title": "Question",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "question": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Question"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "user_id": {
+          "format": "uuid",
+          "title": "User Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "user_id"
+      ],
+      "title": "UserId",
+      "type": "object"
+    },
+    "outputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "user_id": {
+          "format": "uuid",
+          "title": "User Id",
+          "type": "string"
+        },
+        "email": {
+          "maxLength": 254,
+          "pattern": "^[^@\\s]+@[^@\\s]+$",
+          "title": "Email",
+          "type": "string"
+        },
+        "first_name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "First Name",
+          "type": "string"
+        },
+        "last_name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Last Name",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "pending",
+            "active",
+            "blocked"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "domains": {
+          "items": {
+            "enum": [
+              "employees",
+              "shareholders"
+            ],
+            "type": "string"
+          },
+          "title": "Domains",
+          "type": "array"
+        },
+        "dev_access": {
+          "title": "Dev Access",
+          "type": "boolean"
+        },
+        "reports": {
+          "additionalProperties": {
+            "enum": [
+              "reader",
+              "owner"
+            ],
+            "type": "string"
+          },
+          "propertyNames": {
+            "format": "uuid"
+          },
+          "title": "Reports",
+          "type": "object"
+        }
+      },
+      "required": [
+        "user_id",
+        "email",
+        "first_name",
+        "last_name",
+        "status",
+        "domains",
+        "dev_access",
+        "reports"
+      ],
+      "title": "UserDetails",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "credit.club/scope": "users:admin",
+      "credit.club/devOnly": true
+    }
+  },
+  {
+    "name": "users_create",
+    "description": "Создать ожидающий профиль",
+    "inputSchema": {
+      "$defs": {
+        "Context": {
+          "additionalProperties": false,
+          "properties": {
+            "environment": {
+              "enum": [
+                "prod",
+                "dev"
+              ],
+              "title": "Environment",
+              "type": "string"
+            },
+            "resource": {
+              "minLength": 1,
+              "title": "Resource",
+              "type": "string"
+            },
+            "contract_major": {
+              "const": 2,
+              "default": 2,
+              "title": "Contract Major",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "environment",
+            "resource"
+          ],
+          "title": "Context",
+          "type": "object"
+        },
+        "Question": {
+          "additionalProperties": false,
+          "properties": {
+            "question_id": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            },
+            "chat_id": {
+              "anyOf": [
+                {
+                  "format": "uuid4",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Chat Id"
+            },
+            "question_text": {
+              "maxLength": 4000,
+              "minLength": 1,
+              "title": "Question Text",
+              "type": "string"
+            }
+          },
+          "required": [
+            "question_id",
+            "question_text"
+          ],
+          "title": "Question",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "question": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Question"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "domain": {
+          "anyOf": [
+            {
+              "enum": [
+                "employees",
+                "shareholders"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Domain"
+        },
+        "connection": {
+          "$ref": "#/$defs/Context"
+        },
+        "operation_id": {
+          "format": "uuid",
+          "title": "Operation Id",
+          "type": "string"
+        },
+        "email": {
+          "maxLength": 254,
+          "pattern": "^[^@\\s]+@[^@\\s]+$",
+          "title": "Email",
+          "type": "string"
+        },
+        "first_name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "First Name",
+          "type": "string"
+        },
+        "last_name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Last Name",
+          "type": "string"
+        },
+        "domains": {
+          "items": {
+            "enum": [
+              "employees",
+              "shareholders"
+            ],
+            "type": "string"
+          },
+          "title": "Domains",
+          "type": "array"
+        }
+      },
+      "required": [
+        "connection",
+        "operation_id",
+        "email",
+        "first_name",
+        "last_name"
+      ],
+      "title": "CreateUser",
+      "type": "object"
+    },
+    "outputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "operation_id": {
+          "format": "uuid",
+          "title": "Operation Id",
+          "type": "string"
+        },
+        "user_id": {
+          "format": "uuid",
+          "title": "User Id",
+          "type": "string"
+        },
+        "outcome": {
+          "enum": [
+            "applied",
+            "unchanged",
+            "email_confirmation_required"
+          ],
+          "title": "Outcome",
+          "type": "string"
+        },
+        "transferred_reports": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": "Transferred Reports",
+          "type": "array"
+        }
+      },
+      "required": [
+        "operation_id",
+        "user_id",
+        "outcome"
+      ],
+      "title": "UserReceipt",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "credit.club/scope": "users:admin",
+      "credit.club/devOnly": true
+    }
+  },
+  {
+    "name": "users_update",
+    "description": "Изменить профиль, права или статус",
+    "inputSchema": {
+      "$defs": {
+        "ChangeDomain": {
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "enum": [
+                "grant_domain",
+                "revoke_domain"
+              ],
+              "title": "Action",
+              "type": "string"
+            },
+            "domain": {
+              "enum": [
+                "employees",
+                "shareholders"
+              ],
+              "title": "Domain",
+              "type": "string"
+            },
+            "successor": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Successor"
+            }
+          },
+          "required": [
+            "action",
+            "domain"
+          ],
+          "title": "ChangeDomain",
+          "type": "object"
+        },
+        "Context": {
+          "additionalProperties": false,
+          "properties": {
+            "environment": {
+              "enum": [
+                "prod",
+                "dev"
+              ],
+              "title": "Environment",
+              "type": "string"
+            },
+            "resource": {
+              "minLength": 1,
+              "title": "Resource",
+              "type": "string"
+            },
+            "contract_major": {
+              "const": 2,
+              "default": 2,
+              "title": "Contract Major",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "environment",
+            "resource"
+          ],
+          "title": "Context",
+          "type": "object"
+        },
+        "DeleteUser": {
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "const": "delete",
+              "title": "Action",
+              "type": "string"
+            },
+            "successors": {
+              "additionalProperties": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "propertyNames": {
+                "enum": [
+                  "employees",
+                  "shareholders"
+                ]
+              },
+              "title": "Successors",
+              "type": "object"
+            }
+          },
+          "required": [
+            "action"
+          ],
+          "title": "DeleteUser",
+          "type": "object"
+        },
+        "Question": {
+          "additionalProperties": false,
+          "properties": {
+            "question_id": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            },
+            "chat_id": {
+              "anyOf": [
+                {
+                  "format": "uuid4",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Chat Id"
+            },
+            "question_text": {
+              "maxLength": 4000,
+              "minLength": 1,
+              "title": "Question Text",
+              "type": "string"
+            }
+          },
+          "required": [
+            "question_id",
+            "question_text"
+          ],
+          "title": "Question",
+          "type": "object"
+        },
+        "RenameUser": {
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "const": "edit",
+              "title": "Action",
+              "type": "string"
+            },
+            "first_name": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "First Name"
+            },
+            "last_name": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Last Name"
+            },
+            "email": {
+              "anyOf": [
+                {
+                  "maxLength": 254,
+                  "pattern": "^[^@\\s]+@[^@\\s]+$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Email"
+            }
+          },
+          "required": [
+            "action"
+          ],
+          "title": "RenameUser",
+          "type": "object"
+        },
+        "SetUserState": {
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "enum": [
+                "block",
+                "unblock",
+                "grant_dev",
+                "revoke_dev"
+              ],
+              "title": "Action",
+              "type": "string"
+            }
+          },
+          "required": [
+            "action"
+          ],
+          "title": "SetUserState",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "question": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Question"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "domain": {
+          "anyOf": [
+            {
+              "enum": [
+                "employees",
+                "shareholders"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Domain"
+        },
+        "connection": {
+          "$ref": "#/$defs/Context"
+        },
+        "operation_id": {
+          "format": "uuid",
+          "title": "Operation Id",
+          "type": "string"
+        },
+        "user_id": {
+          "format": "uuid",
+          "title": "User Id",
+          "type": "string"
+        },
+        "change": {
+          "discriminator": {
+            "mapping": {
+              "block": "#/$defs/SetUserState",
+              "delete": "#/$defs/DeleteUser",
+              "edit": "#/$defs/RenameUser",
+              "grant_dev": "#/$defs/SetUserState",
+              "grant_domain": "#/$defs/ChangeDomain",
+              "revoke_dev": "#/$defs/SetUserState",
+              "revoke_domain": "#/$defs/ChangeDomain",
+              "unblock": "#/$defs/SetUserState"
+            },
+            "propertyName": "action"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/RenameUser"
+            },
+            {
+              "$ref": "#/$defs/ChangeDomain"
+            },
+            {
+              "$ref": "#/$defs/SetUserState"
+            },
+            {
+              "$ref": "#/$defs/DeleteUser"
+            }
+          ],
+          "title": "Change"
+        }
+      },
+      "required": [
+        "connection",
+        "operation_id",
+        "user_id",
+        "change"
+      ],
+      "title": "UpdateUser",
+      "type": "object"
+    },
+    "outputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "operation_id": {
+          "format": "uuid",
+          "title": "Operation Id",
+          "type": "string"
+        },
+        "user_id": {
+          "format": "uuid",
+          "title": "User Id",
+          "type": "string"
+        },
+        "outcome": {
+          "enum": [
+            "applied",
+            "unchanged",
+            "email_confirmation_required"
+          ],
+          "title": "Outcome",
+          "type": "string"
+        },
+        "transferred_reports": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": "Transferred Reports",
+          "type": "array"
+        }
+      },
+      "required": [
+        "operation_id",
+        "user_id",
+        "outcome"
+      ],
+      "title": "UserReceipt",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "credit.club/scope": "users:admin",
+      "credit.club/devOnly": true
+    }
+  },
+  {
+    "name": "reports_issuance_get",
+    "description": "Рассчитать сводку выдач с текущими показателями",
     "inputSchema": {
       "$defs": {
         "Period": {
@@ -303,8 +5930,21 @@
           "type": "object"
         }
       },
+      "additionalProperties": false,
       "properties": {
+        "question": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Question"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "report_id": {
+          "default": "loan_issuance",
           "pattern": "^[a-z][a-z0-9_]{0,63}$",
           "title": "Report Id",
           "type": "string"
@@ -341,38 +5981,31 @@
           ],
           "default": null,
           "title": "Snapshot Id"
-        },
-        "question": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Question"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
         }
       },
-      "required": [
-        "report_id"
-      ],
-      "title": "reports_getArguments",
+      "title": "Issuance",
       "type": "object"
     },
     "outputSchema": {
       "additionalProperties": true,
-      "title": "reports_getDictOutput",
+      "properties": {},
+      "title": "SourceResult",
       "type": "object"
     },
     "annotations": {
       "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
       "openWorldHint": false
+    },
+    "_meta": {
+      "credit.club/scope": "reports:read",
+      "credit.club/devOnly": false
     }
   },
   {
-    "name": "reports_query",
-    "description": "Верни агрегаты по метрикам и разрезам из каталога текущего подключения.",
+    "name": "reports_issuance_query",
+    "description": "Рассчитать разрешённый срез источника выдач",
     "inputSchema": {
       "$defs": {
         "Period": {
@@ -461,8 +6094,21 @@
           "type": "object"
         }
       },
+      "additionalProperties": false,
       "properties": {
+        "question": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Question"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "report_id": {
+          "default": "loan_issuance",
           "pattern": "^[a-z][a-z0-9_]{0,63}$",
           "title": "Report Id",
           "type": "string"
@@ -481,77 +6127,58 @@
           "type": "array"
         },
         "group_by": {
-          "anyOf": [
-            {
+          "items": {
+            "pattern": "^[a-z][a-z0-9_]{0,63}$",
+            "type": "string"
+          },
+          "title": "Group By",
+          "type": "array"
+        },
+        "filters": {
+          "patternProperties": {
+            "^[a-z][a-z0-9_]{0,63}$": {
               "items": {
-                "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                "maxLength": 200,
+                "minLength": 1,
                 "type": "string"
               },
               "type": "array"
-            },
-            {
-              "type": "null"
             }
-          ],
-          "default": null,
-          "title": "Group By"
-        },
-        "filters": {
-          "anyOf": [
-            {
-              "patternProperties": {
-                "^[a-z][a-z0-9_]{0,63}$": {
-                  "items": {
-                    "type": "string"
-                  },
-                  "type": "array"
-                }
-              },
-              "type": "object"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Filters"
-        },
-        "question": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Question"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
+          },
+          "title": "Filters",
+          "type": "object"
         }
       },
       "required": [
-        "report_id",
         "period",
         "metrics"
       ],
-      "title": "reports_queryArguments",
+      "title": "IssuanceSlice",
       "type": "object"
     },
     "outputSchema": {
       "additionalProperties": true,
-      "title": "reports_queryDictOutput",
+      "properties": {},
+      "title": "SourceResult",
       "type": "object"
     },
     "annotations": {
       "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
       "openWorldHint": false
+    },
+    "_meta": {
+      "credit.club/scope": "reports:read",
+      "credit.club/devOnly": false
     }
   },
   {
     "name": "reports_feedback_submit",
-    "description": "Сохрани согласованное пожелание и верни квитанцию.",
+    "description": "Сохранить пожелание к отчёту",
     "inputSchema": {
       "$defs": {
-        "Connection": {
+        "Context": {
           "additionalProperties": false,
           "properties": {
             "environment": {
@@ -563,21 +6190,22 @@
               "type": "string"
             },
             "resource": {
+              "minLength": 1,
               "title": "Resource",
               "type": "string"
             },
             "contract_major": {
-              "const": 1,
+              "const": 2,
+              "default": 2,
               "title": "Contract Major",
               "type": "integer"
             }
           },
           "required": [
             "environment",
-            "resource",
-            "contract_major"
+            "resource"
           ],
-          "title": "Connection",
+          "title": "Context",
           "type": "object"
         },
         "Question": {
@@ -616,9 +6244,37 @@
           "type": "object"
         }
       },
+      "additionalProperties": false,
       "properties": {
+        "question": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Question"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "domain": {
+          "anyOf": [
+            {
+              "enum": [
+                "employees",
+                "shareholders"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Domain"
+        },
         "connection": {
-          "$ref": "#/$defs/Connection"
+          "$ref": "#/$defs/Context"
         },
         "operation_id": {
           "format": "uuid",
@@ -640,7 +6296,6 @@
         "report_id": {
           "anyOf": [
             {
-              "pattern": "^[a-z][a-z0-9_]{0,63}$",
               "type": "string"
             },
             {
@@ -649,17 +6304,6 @@
           ],
           "default": null,
           "title": "Report Id"
-        },
-        "question": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Question"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
         }
       },
       "required": [
@@ -668,12 +6312,13 @@
         "text",
         "usage_scenario"
       ],
-      "title": "reports_feedback_submitArguments",
+      "title": "Feedback",
       "type": "object"
     },
     "outputSchema": {
       "additionalProperties": true,
-      "title": "reports_feedback_submitDictOutput",
+      "properties": {},
+      "title": "SourceResult",
       "type": "object"
     },
     "annotations": {
@@ -681,6 +6326,10 @@
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false
+    },
+    "_meta": {
+      "credit.club/scope": "reports:feedback",
+      "credit.club/devOnly": false
     }
   }
 ]

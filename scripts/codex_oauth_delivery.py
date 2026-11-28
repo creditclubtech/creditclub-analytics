@@ -29,7 +29,7 @@ from gateway_mcp import (
 )
 from report_session import SessionState
 
-SCOPES = ("read", "feedback")
+SCOPES = ("reports:read", "reports:write", "reports:feedback", "users:admin")
 TOKEN = re.compile(r"[A-Za-z0-9_-]{16,128}")
 POLL_SECONDS = 1
 
@@ -175,12 +175,11 @@ class Login:
             self.cancel()
             if not self.ready.wait(timeout=15):
                 raise RuntimeError("Предыдущая попытка входа ещё завершается.")
-        allowed = {"reports:" + scope for scope in SCOPES}
         if (
             not isinstance(scopes, list)
             or not scopes
             or any(
-                not isinstance(scope, str) or scope not in allowed for scope in scopes
+                not isinstance(scope, str) or scope not in SCOPES for scope in scopes
             )
         ):
             raise ValueError("Укажи поддерживаемые права отчётности.")
@@ -369,7 +368,7 @@ TOOLS = [
                     "type": "array",
                     "items": {
                         "type": "string",
-                        "enum": ["reports:" + s for s in SCOPES],
+                        "enum": list(SCOPES),
                     },
                 },
             },
@@ -478,7 +477,7 @@ def main():
     if len(names) > 1 or not re.fullmatch(r"[a-z][a-z0-9-]{0,63}", server_name):
         raise ValueError("Некорректное имя подключения отчётности.")
     available_tools = GATEWAY_TOOLS
-    default_scopes = ["reports:" + scope for scope in SCOPES]
+    default_scopes = list(SCOPES)
     login = Login(resource, server_name)
     gateway = GatewayConnection(codex_executable, resource, server_name)
     if server_name == "creditclub-investor-insights":
