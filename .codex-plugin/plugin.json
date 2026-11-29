@@ -1,11 +1,11 @@
 {
   "name": "creditclub-analytics",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Навык для анализа бизнес- и финансовых данных Credit.Club. Помогает сравнивать исторические результаты, отслеживать текущие показатели бизнеса и видеть прогноз.",
   "author": {
     "name": "alexanderfarlenkov"
   },
-  "repository": "https://gitlab.credit.club/creditclub/mini-apps/creditclub-analytics",
+  "repository": "https://github.com/creditclubtech/creditclub-analytics",
   "skills": "./skills/",
   "interface": {
     "displayName": "Credit.Club Analytics",

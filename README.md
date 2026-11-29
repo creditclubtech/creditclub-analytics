@@ -14,13 +14,13 @@
 Credit.Club сохраняет ваш Google-адрес, вопросы об отчётах и обращения плагина
 к сервису для анализа использования отчётности.
 
-Откройте раздел **Deploy → Releases** в [публичном проекте GitLab](https://gitlab.credit.club/-/p/333)
+Откройте [выпуски Credit.Club Analytics на GitHub](https://github.com/creditclubtech/creditclub-analytics/releases)
 и скачайте пакет для своего приложения. Скачивание открыто для всех. Для доступа к отчётам войдите через Google.
 
 ## Codex
 
 В **Плагины → Управление → Marketplace → Добавить marketplace** вставьте
-`https://gitlab.credit.club/creditclub/mini-apps/creditclub-analytics`, выберите **Credit.Club Analytics** и нажмите **Установить**.
+`https://github.com/creditclubtech/creditclub-analytics`, выберите **Credit.Club Analytics** и нажмите **Установить**.
 Установка из Git-каталога поддерживает фоновые обновления.
 
 Для установки из файла скачайте **Плагин для Codex**, распакуйте ZIP в постоянную папку
@@ -42,7 +42,7 @@ codex plugin add creditclub-analytics@creditclub-reports
 
 ## Claude Code
 
-Выполните `/plugin marketplace add https://gitlab.credit.club/creditclub/mini-apps/creditclub-analytics`, затем
+Выполните `/plugin marketplace add https://github.com/creditclubtech/creditclub-analytics`, затем
 `/plugin install creditclub-analytics@creditclub-reports`.
 Для фоновых обновлений включите **Auto-update** в **/plugin → Marketplaces → creditclub-reports**.
 [Документация Claude Code](https://code.claude.com/docs/en/plugins/install#keep-plugins-updated).
