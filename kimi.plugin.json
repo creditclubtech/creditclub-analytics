@@ -1,6 +1,6 @@
 {
   "name": "creditclub-analytics",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "description": "Анализ бизнес- и финансовых данных Credit.Club. Показывает выдачи, сравнения и прогноз, позволяет сохранять отчёты и делиться ими с коллегами.",
   "author": {
     "name": "alexanderfarlenkov"
