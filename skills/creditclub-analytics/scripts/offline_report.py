@@ -240,5 +240,7 @@ def document(report, periods, blocks, *, full, missing_year):
     if full:
         body += pipeline_footer(report, show_cutoff=multiple)
     return shell(
-        "Кредитование", "" if multiple else cutoff_stamp(report["as_of"]), body
+        report.get("name", "Кредитование"),
+        "" if multiple else cutoff_stamp(report["as_of"]),
+        body,
     )

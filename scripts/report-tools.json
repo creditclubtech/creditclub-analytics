@@ -58,6 +58,11 @@
           "title": "Contract Major",
           "type": "integer"
         },
+        "include_definition_versions": {
+          "default": false,
+          "title": "Include Definition Versions",
+          "type": "boolean"
+        },
         "open_workspace": {
           "default": false,
           "title": "Open Workspace",
@@ -141,6 +146,21 @@
             }
           ],
           "title": "Result"
+        },
+        "definition_versions": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Definition Versions"
         }
       },
       "required": [
@@ -628,16 +648,119 @@
           "format": "uuid",
           "title": "Report Id",
           "type": "string"
+        },
+        "definition_version": {
+          "default": 1,
+          "enum": [
+            1,
+            2
+          ],
+          "title": "Definition Version",
+          "type": "integer"
+        },
+        "draft": {
+          "default": false,
+          "title": "Draft",
+          "type": "boolean"
         }
       },
       "required": [
         "report_id"
       ],
-      "title": "OpenReport",
+      "title": "GetReport",
       "type": "object"
     },
     "outputSchema": {
       "$defs": {
+        "Broker": {
+          "additionalProperties": false,
+          "properties": {
+            "count": {
+              "title": "Count",
+              "type": "integer"
+            },
+            "amount": {
+              "title": "Amount",
+              "type": "string"
+            },
+            "source": {
+              "title": "Source",
+              "type": "string"
+            }
+          },
+          "required": [
+            "count",
+            "amount",
+            "source"
+          ],
+          "title": "Broker",
+          "type": "object"
+        },
+        "Builtin": {
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Name",
+              "type": "string"
+            },
+            "description": {
+              "default": "",
+              "maxLength": 2000,
+              "title": "Description",
+              "type": "string"
+            },
+            "text_instruction": {
+              "anyOf": [
+                {
+                  "pattern": "\\S",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Text Instruction"
+            },
+            "schema_version": {
+              "const": 2,
+              "title": "Schema Version",
+              "type": "integer"
+            },
+            "kind": {
+              "const": "builtin",
+              "title": "Kind",
+              "type": "string"
+            },
+            "source": {
+              "const": "loan_issuance",
+              "title": "Source",
+              "type": "string"
+            },
+            "presentation_spec": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Panel"
+                },
+                {
+                  "$ref": "#/$defs/TextPresentation"
+                }
+              ],
+              "title": "Presentation Spec"
+            }
+          },
+          "required": [
+            "name",
+            "schema_version",
+            "kind",
+            "source",
+            "presentation_spec"
+          ],
+          "title": "Builtin",
+          "type": "object"
+        },
         "Card": {
           "additionalProperties": false,
           "properties": {
@@ -719,6 +842,61 @@
             "role"
           ],
           "title": "Card",
+          "type": "object"
+        },
+        "Channel": {
+          "additionalProperties": false,
+          "properties": {
+            "channel": {
+              "title": "Channel",
+              "type": "string"
+            },
+            "contracts_count": {
+              "title": "Contracts Count",
+              "type": "integer"
+            },
+            "contract_amount": {
+              "title": "Contract Amount",
+              "type": "string"
+            }
+          },
+          "required": [
+            "channel",
+            "contracts_count",
+            "contract_amount"
+          ],
+          "title": "Channel",
+          "type": "object"
+        },
+        "ComparedTotals": {
+          "additionalProperties": false,
+          "properties": {
+            "count": {
+              "title": "Count",
+              "type": "integer"
+            },
+            "amount": {
+              "title": "Amount",
+              "type": "string"
+            },
+            "from": {
+              "format": "date",
+              "title": "From",
+              "type": "string"
+            },
+            "to": {
+              "format": "date",
+              "title": "To",
+              "type": "string"
+            }
+          },
+          "required": [
+            "count",
+            "amount",
+            "from",
+            "to"
+          ],
+          "title": "ComparedTotals",
           "type": "object"
         },
         "ComparisonRows": {
@@ -810,15 +988,65 @@
           "title": "ComparisonRows",
           "type": "object"
         },
-        "Definition": {
+        "Component": {
           "additionalProperties": false,
           "properties": {
-            "schema_version": {
-              "const": 1,
-              "default": 1,
-              "title": "Schema Version",
-              "type": "integer"
+            "widget_id": {
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "title": "Widget Id",
+              "type": "string"
             },
+            "position": {
+              "$ref": "#/$defs/Position"
+            },
+            "narrow_position": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Position"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "tab": {
+              "anyOf": [
+                {
+                  "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Tab"
+            },
+            "color": {
+              "anyOf": [
+                {
+                  "pattern": "^#[0-9a-fA-F]{6}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Color"
+            }
+          },
+          "required": [
+            "widget_id",
+            "position"
+          ],
+          "title": "Component",
+          "type": "object"
+        },
+        "Dashboard": {
+          "additionalProperties": false,
+          "properties": {
             "name": {
               "maxLength": 200,
               "minLength": 1,
@@ -830,6 +1058,116 @@
               "maxLength": 2000,
               "title": "Description",
               "type": "string"
+            },
+            "text_instruction": {
+              "anyOf": [
+                {
+                  "pattern": "\\S",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Text Instruction"
+            },
+            "schema_version": {
+              "const": 2,
+              "title": "Schema Version",
+              "type": "integer"
+            },
+            "kind": {
+              "const": "dashboard",
+              "title": "Kind",
+              "type": "string"
+            },
+            "widgets": {
+              "items": {
+                "$ref": "#/$defs/WidgetData"
+              },
+              "maxItems": 100,
+              "minItems": 1,
+              "title": "Widgets",
+              "type": "array"
+            },
+            "presentation_spec": {
+              "$ref": "#/$defs/Panel"
+            }
+          },
+          "required": [
+            "name",
+            "schema_version",
+            "kind",
+            "widgets",
+            "presentation_spec"
+          ],
+          "title": "Dashboard",
+          "type": "object"
+        },
+        "DayTotals": {
+          "additionalProperties": false,
+          "properties": {
+            "day": {
+              "format": "date",
+              "title": "Day",
+              "type": "string"
+            },
+            "actual": {
+              "$ref": "#/$defs/Totals"
+            },
+            "scheduled": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Totals"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "day",
+            "actual",
+            "scheduled"
+          ],
+          "title": "DayTotals",
+          "type": "object"
+        },
+        "Definition": {
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Name",
+              "type": "string"
+            },
+            "description": {
+              "default": "",
+              "maxLength": 2000,
+              "title": "Description",
+              "type": "string"
+            },
+            "text_instruction": {
+              "anyOf": [
+                {
+                  "pattern": "\\S",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Text Instruction"
+            },
+            "schema_version": {
+              "const": 1,
+              "default": 1,
+              "title": "Schema Version",
+              "type": "integer"
             },
             "widgets": {
               "items": {
@@ -864,6 +1202,178 @@
           "title": "Definition",
           "type": "object"
         },
+        "Layout": {
+          "additionalProperties": false,
+          "properties": {
+            "components": {
+              "items": {
+                "$ref": "#/$defs/Component"
+              },
+              "maxItems": 100,
+              "minItems": 1,
+              "title": "Components",
+              "type": "array"
+            },
+            "tabs": {
+              "items": {
+                "$ref": "#/$defs/Tab"
+              },
+              "title": "Tabs",
+              "type": "array"
+            },
+            "initial_tab": {
+              "anyOf": [
+                {
+                  "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Initial Tab"
+            }
+          },
+          "required": [
+            "components"
+          ],
+          "title": "Layout",
+          "type": "object"
+        },
+        "LendingPeriod": {
+          "additionalProperties": false,
+          "properties": {
+            "channels": {
+              "items": {
+                "$ref": "#/$defs/Channel"
+              },
+              "title": "Channels",
+              "type": "array"
+            },
+            "brokers": {
+              "items": {
+                "$ref": "#/$defs/Broker"
+              },
+              "title": "Brokers",
+              "type": "array"
+            },
+            "spa": {
+              "items": {
+                "$ref": "#/$defs/MarketingSource"
+              },
+              "title": "Spa",
+              "type": "array"
+            },
+            "period": {
+              "additionalProperties": {
+                "format": "date",
+                "type": "string"
+              },
+              "propertyNames": {
+                "enum": [
+                  "from",
+                  "to"
+                ]
+              },
+              "title": "Period",
+              "type": "object"
+            },
+            "contracts": {
+              "$ref": "#/$defs/Totals"
+            },
+            "scheduled": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Totals"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "forecast": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Totals"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "transfers": {
+              "$ref": "#/$defs/Totals"
+            },
+            "comparison": {
+              "anyOf": [
+                {
+                  "items": {
+                    "$ref": "#/$defs/ComparedTotals"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Comparison"
+            },
+            "days": {
+              "items": {
+                "$ref": "#/$defs/DayTotals"
+              },
+              "title": "Days",
+              "type": "array"
+            },
+            "issuance_marketing": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Marketing"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "channels",
+            "brokers",
+            "spa",
+            "period",
+            "contracts",
+            "scheduled",
+            "forecast",
+            "transfers",
+            "comparison",
+            "days",
+            "issuance_marketing"
+          ],
+          "title": "LendingPeriod",
+          "type": "object"
+        },
+        "LendingSections": {
+          "additionalProperties": false,
+          "properties": {
+            "week": {
+              "$ref": "#/$defs/LendingPeriod"
+            },
+            "month": {
+              "$ref": "#/$defs/LendingPeriod"
+            },
+            "year": {
+              "$ref": "#/$defs/LendingPeriod"
+            }
+          },
+          "required": [
+            "week",
+            "month",
+            "year"
+          ],
+          "title": "LendingSections",
+          "type": "object"
+        },
         "Link": {
           "additionalProperties": false,
           "properties": {
@@ -895,6 +1405,139 @@
             "target_field"
           ],
           "title": "Link",
+          "type": "object"
+        },
+        "Marketing": {
+          "additionalProperties": false,
+          "properties": {
+            "channels": {
+              "items": {
+                "$ref": "#/$defs/Channel"
+              },
+              "title": "Channels",
+              "type": "array"
+            },
+            "brokers": {
+              "items": {
+                "$ref": "#/$defs/Broker"
+              },
+              "title": "Brokers",
+              "type": "array"
+            },
+            "spa": {
+              "items": {
+                "$ref": "#/$defs/MarketingSource"
+              },
+              "title": "Spa",
+              "type": "array"
+            }
+          },
+          "required": [
+            "channels",
+            "brokers",
+            "spa"
+          ],
+          "title": "Marketing",
+          "type": "object"
+        },
+        "MarketingSource": {
+          "additionalProperties": false,
+          "properties": {
+            "source": {
+              "title": "Source",
+              "type": "string"
+            },
+            "contracts_count": {
+              "title": "Contracts Count",
+              "type": "integer"
+            },
+            "contract_amount": {
+              "title": "Contract Amount",
+              "type": "string"
+            }
+          },
+          "required": [
+            "source",
+            "contracts_count",
+            "contract_amount"
+          ],
+          "title": "MarketingSource",
+          "type": "object"
+        },
+        "Overrides": {
+          "additionalProperties": false,
+          "properties": {
+            "series_colors": {
+              "patternProperties": {
+                "^[a-z][a-z0-9_]{0,63}$": {
+                  "pattern": "^#[0-9a-fA-F]{6}$",
+                  "type": "string"
+                }
+              },
+              "title": "Series Colors",
+              "type": "object"
+            }
+          },
+          "title": "Overrides",
+          "type": "object"
+        },
+        "Panel": {
+          "additionalProperties": false,
+          "properties": {
+            "mode": {
+              "const": "panel",
+              "title": "Mode",
+              "type": "string"
+            },
+            "bundle": {
+              "const": "creditclub-panels@1.0.0",
+              "title": "Bundle",
+              "type": "string"
+            },
+            "description": {
+              "maxLength": 10000,
+              "minLength": 1,
+              "title": "Description",
+              "type": "string"
+            },
+            "layout": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Preset"
+                },
+                {
+                  "$ref": "#/$defs/Layout"
+                }
+              ],
+              "title": "Layout"
+            },
+            "overrides": {
+              "$ref": "#/$defs/Overrides"
+            },
+            "selectors": {
+              "items": {
+                "$ref": "#/$defs/Selector"
+              },
+              "maxItems": 100,
+              "title": "Selectors",
+              "type": "array"
+            },
+            "links": {
+              "items": {
+                "$ref": "#/$defs/Link"
+              },
+              "maxItems": 500,
+              "title": "Links",
+              "type": "array"
+            }
+          },
+          "required": [
+            "mode",
+            "bundle",
+            "description",
+            "layout"
+          ],
+          "title": "Panel",
           "type": "object"
         },
         "Period": {
@@ -980,6 +1623,21 @@
           "title": "Position",
           "type": "object"
         },
+        "Preset": {
+          "additionalProperties": false,
+          "properties": {
+            "preset": {
+              "const": "loan_issuance.full",
+              "title": "Preset",
+              "type": "string"
+            }
+          },
+          "required": [
+            "preset"
+          ],
+          "title": "Preset",
+          "type": "object"
+        },
         "Query": {
           "additionalProperties": false,
           "properties": {
@@ -1046,6 +1704,61 @@
             "metrics"
           ],
           "title": "Query",
+          "type": "object"
+        },
+        "QueryReport": {
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Name",
+              "type": "string"
+            },
+            "description": {
+              "default": "",
+              "maxLength": 2000,
+              "title": "Description",
+              "type": "string"
+            },
+            "text_instruction": {
+              "anyOf": [
+                {
+                  "pattern": "\\S",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Text Instruction"
+            },
+            "schema_version": {
+              "const": 2,
+              "title": "Schema Version",
+              "type": "integer"
+            },
+            "kind": {
+              "const": "query",
+              "title": "Kind",
+              "type": "string"
+            },
+            "query": {
+              "$ref": "#/$defs/Query"
+            },
+            "presentation_spec": {
+              "$ref": "#/$defs/TextPresentation"
+            }
+          },
+          "required": [
+            "name",
+            "schema_version",
+            "kind",
+            "query",
+            "presentation_spec"
+          ],
+          "title": "QueryReport",
           "type": "object"
         },
         "Selector": {
@@ -1220,6 +1933,101 @@
           "title": "Series",
           "type": "object"
         },
+        "SourceIssue": {
+          "additionalProperties": false,
+          "properties": {
+            "source": {
+              "title": "Source",
+              "type": "string"
+            },
+            "code": {
+              "title": "Code",
+              "type": "string"
+            },
+            "metrics": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Metrics",
+              "type": "array"
+            },
+            "incident_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Incident Id"
+            }
+          },
+          "required": [
+            "source",
+            "code",
+            "metrics"
+          ],
+          "title": "SourceIssue",
+          "type": "object"
+        },
+        "Tab": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "title": "Id",
+              "type": "string"
+            },
+            "title": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Title",
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "title"
+          ],
+          "title": "Tab",
+          "type": "object"
+        },
+        "TextPresentation": {
+          "additionalProperties": false,
+          "properties": {
+            "mode": {
+              "const": "text",
+              "title": "Mode",
+              "type": "string"
+            }
+          },
+          "required": [
+            "mode"
+          ],
+          "title": "TextPresentation",
+          "type": "object"
+        },
+        "Totals": {
+          "additionalProperties": false,
+          "properties": {
+            "count": {
+              "title": "Count",
+              "type": "integer"
+            },
+            "amount": {
+              "title": "Amount",
+              "type": "string"
+            }
+          },
+          "required": [
+            "count",
+            "amount"
+          ],
+          "title": "Totals",
+          "type": "object"
+        },
         "Widget": {
           "additionalProperties": false,
           "properties": {
@@ -1262,6 +2070,45 @@
           ],
           "title": "Widget",
           "type": "object"
+        },
+        "WidgetData": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "title": "Id",
+              "type": "string"
+            },
+            "title": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Title",
+              "type": "string"
+            },
+            "kind": {
+              "enum": [
+                "metric",
+                "table",
+                "bar",
+                "line",
+                "pie",
+                "heatmap"
+              ],
+              "title": "Kind",
+              "type": "string"
+            },
+            "query": {
+              "$ref": "#/$defs/Query"
+            }
+          },
+          "required": [
+            "id",
+            "title",
+            "kind",
+            "query"
+          ],
+          "title": "WidgetData",
+          "type": "object"
         }
       },
       "additionalProperties": false,
@@ -1270,7 +2117,129 @@
           "$ref": "#/$defs/Card"
         },
         "definition": {
-          "$ref": "#/$defs/Definition"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Definition"
+            },
+            {
+              "$ref": "#/$defs/Builtin"
+            },
+            {
+              "$ref": "#/$defs/QueryReport"
+            },
+            {
+              "$ref": "#/$defs/Dashboard"
+            }
+          ],
+          "title": "Definition"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source"
+        },
+        "as_of": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "As Of"
+        },
+        "rules_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rules Version"
+        },
+        "status": {
+          "anyOf": [
+            {
+              "enum": [
+                "ok",
+                "partial"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Status"
+        },
+        "issues": {
+          "anyOf": [
+            {
+              "items": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/SourceIssue"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Issues"
+        },
+        "sections": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LendingSections"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "pipeline": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Totals"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "series": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Series"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "widgets": {
           "patternProperties": {
@@ -1756,6 +2725,127 @@
     "description": "Сохранить пользовательский отчёт",
     "inputSchema": {
       "$defs": {
+        "Builtin": {
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Name",
+              "type": "string"
+            },
+            "description": {
+              "default": "",
+              "maxLength": 2000,
+              "title": "Description",
+              "type": "string"
+            },
+            "text_instruction": {
+              "anyOf": [
+                {
+                  "pattern": "\\S",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Text Instruction"
+            },
+            "schema_version": {
+              "const": 2,
+              "title": "Schema Version",
+              "type": "integer"
+            },
+            "kind": {
+              "const": "builtin",
+              "title": "Kind",
+              "type": "string"
+            },
+            "source": {
+              "const": "loan_issuance",
+              "title": "Source",
+              "type": "string"
+            },
+            "presentation_spec": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Panel"
+                },
+                {
+                  "$ref": "#/$defs/TextPresentation"
+                }
+              ],
+              "title": "Presentation Spec"
+            }
+          },
+          "required": [
+            "name",
+            "schema_version",
+            "kind",
+            "source",
+            "presentation_spec"
+          ],
+          "title": "Builtin",
+          "type": "object"
+        },
+        "Component": {
+          "additionalProperties": false,
+          "properties": {
+            "widget_id": {
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "title": "Widget Id",
+              "type": "string"
+            },
+            "position": {
+              "$ref": "#/$defs/Position"
+            },
+            "narrow_position": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Position"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "tab": {
+              "anyOf": [
+                {
+                  "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Tab"
+            },
+            "color": {
+              "anyOf": [
+                {
+                  "pattern": "^#[0-9a-fA-F]{6}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Color"
+            }
+          },
+          "required": [
+            "widget_id",
+            "position"
+          ],
+          "title": "Component",
+          "type": "object"
+        },
         "Context": {
           "additionalProperties": false,
           "properties": {
@@ -1786,15 +2876,9 @@
           "title": "Context",
           "type": "object"
         },
-        "Definition": {
+        "Dashboard": {
           "additionalProperties": false,
           "properties": {
-            "schema_version": {
-              "const": 1,
-              "default": 1,
-              "title": "Schema Version",
-              "type": "integer"
-            },
             "name": {
               "maxLength": 200,
               "minLength": 1,
@@ -1806,6 +2890,86 @@
               "maxLength": 2000,
               "title": "Description",
               "type": "string"
+            },
+            "text_instruction": {
+              "anyOf": [
+                {
+                  "pattern": "\\S",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Text Instruction"
+            },
+            "schema_version": {
+              "const": 2,
+              "title": "Schema Version",
+              "type": "integer"
+            },
+            "kind": {
+              "const": "dashboard",
+              "title": "Kind",
+              "type": "string"
+            },
+            "widgets": {
+              "items": {
+                "$ref": "#/$defs/WidgetData"
+              },
+              "maxItems": 100,
+              "minItems": 1,
+              "title": "Widgets",
+              "type": "array"
+            },
+            "presentation_spec": {
+              "$ref": "#/$defs/Panel"
+            }
+          },
+          "required": [
+            "name",
+            "schema_version",
+            "kind",
+            "widgets",
+            "presentation_spec"
+          ],
+          "title": "Dashboard",
+          "type": "object"
+        },
+        "Definition": {
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Name",
+              "type": "string"
+            },
+            "description": {
+              "default": "",
+              "maxLength": 2000,
+              "title": "Description",
+              "type": "string"
+            },
+            "text_instruction": {
+              "anyOf": [
+                {
+                  "pattern": "\\S",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Text Instruction"
+            },
+            "schema_version": {
+              "const": 1,
+              "default": 1,
+              "title": "Schema Version",
+              "type": "integer"
             },
             "widgets": {
               "items": {
@@ -1840,6 +3004,45 @@
           "title": "Definition",
           "type": "object"
         },
+        "Layout": {
+          "additionalProperties": false,
+          "properties": {
+            "components": {
+              "items": {
+                "$ref": "#/$defs/Component"
+              },
+              "maxItems": 100,
+              "minItems": 1,
+              "title": "Components",
+              "type": "array"
+            },
+            "tabs": {
+              "items": {
+                "$ref": "#/$defs/Tab"
+              },
+              "title": "Tabs",
+              "type": "array"
+            },
+            "initial_tab": {
+              "anyOf": [
+                {
+                  "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Initial Tab"
+            }
+          },
+          "required": [
+            "components"
+          ],
+          "title": "Layout",
+          "type": "object"
+        },
         "Link": {
           "additionalProperties": false,
           "properties": {
@@ -1871,6 +3074,82 @@
             "target_field"
           ],
           "title": "Link",
+          "type": "object"
+        },
+        "Overrides": {
+          "additionalProperties": false,
+          "properties": {
+            "series_colors": {
+              "patternProperties": {
+                "^[a-z][a-z0-9_]{0,63}$": {
+                  "pattern": "^#[0-9a-fA-F]{6}$",
+                  "type": "string"
+                }
+              },
+              "title": "Series Colors",
+              "type": "object"
+            }
+          },
+          "title": "Overrides",
+          "type": "object"
+        },
+        "Panel": {
+          "additionalProperties": false,
+          "properties": {
+            "mode": {
+              "const": "panel",
+              "title": "Mode",
+              "type": "string"
+            },
+            "bundle": {
+              "const": "creditclub-panels@1.0.0",
+              "title": "Bundle",
+              "type": "string"
+            },
+            "description": {
+              "maxLength": 10000,
+              "minLength": 1,
+              "title": "Description",
+              "type": "string"
+            },
+            "layout": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Preset"
+                },
+                {
+                  "$ref": "#/$defs/Layout"
+                }
+              ],
+              "title": "Layout"
+            },
+            "overrides": {
+              "$ref": "#/$defs/Overrides"
+            },
+            "selectors": {
+              "items": {
+                "$ref": "#/$defs/Selector"
+              },
+              "maxItems": 100,
+              "title": "Selectors",
+              "type": "array"
+            },
+            "links": {
+              "items": {
+                "$ref": "#/$defs/Link"
+              },
+              "maxItems": 500,
+              "title": "Links",
+              "type": "array"
+            }
+          },
+          "required": [
+            "mode",
+            "bundle",
+            "description",
+            "layout"
+          ],
+          "title": "Panel",
           "type": "object"
         },
         "Period": {
@@ -1956,6 +3235,21 @@
           "title": "Position",
           "type": "object"
         },
+        "Preset": {
+          "additionalProperties": false,
+          "properties": {
+            "preset": {
+              "const": "loan_issuance.full",
+              "title": "Preset",
+              "type": "string"
+            }
+          },
+          "required": [
+            "preset"
+          ],
+          "title": "Preset",
+          "type": "object"
+        },
         "Query": {
           "additionalProperties": false,
           "properties": {
@@ -2022,6 +3316,61 @@
             "metrics"
           ],
           "title": "Query",
+          "type": "object"
+        },
+        "QueryReport": {
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Name",
+              "type": "string"
+            },
+            "description": {
+              "default": "",
+              "maxLength": 2000,
+              "title": "Description",
+              "type": "string"
+            },
+            "text_instruction": {
+              "anyOf": [
+                {
+                  "pattern": "\\S",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Text Instruction"
+            },
+            "schema_version": {
+              "const": 2,
+              "title": "Schema Version",
+              "type": "integer"
+            },
+            "kind": {
+              "const": "query",
+              "title": "Kind",
+              "type": "string"
+            },
+            "query": {
+              "$ref": "#/$defs/Query"
+            },
+            "presentation_spec": {
+              "$ref": "#/$defs/TextPresentation"
+            }
+          },
+          "required": [
+            "name",
+            "schema_version",
+            "kind",
+            "query",
+            "presentation_spec"
+          ],
+          "title": "QueryReport",
           "type": "object"
         },
         "Question": {
@@ -2102,6 +3451,43 @@
           "title": "Selector",
           "type": "object"
         },
+        "Tab": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "title": "Id",
+              "type": "string"
+            },
+            "title": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Title",
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "title"
+          ],
+          "title": "Tab",
+          "type": "object"
+        },
+        "TextPresentation": {
+          "additionalProperties": false,
+          "properties": {
+            "mode": {
+              "const": "text",
+              "title": "Mode",
+              "type": "string"
+            }
+          },
+          "required": [
+            "mode"
+          ],
+          "title": "TextPresentation",
+          "type": "object"
+        },
         "Widget": {
           "additionalProperties": false,
           "properties": {
@@ -2144,6 +3530,45 @@
           ],
           "title": "Widget",
           "type": "object"
+        },
+        "WidgetData": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "title": "Id",
+              "type": "string"
+            },
+            "title": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Title",
+              "type": "string"
+            },
+            "kind": {
+              "enum": [
+                "metric",
+                "table",
+                "bar",
+                "line",
+                "pie",
+                "heatmap"
+              ],
+              "title": "Kind",
+              "type": "string"
+            },
+            "query": {
+              "$ref": "#/$defs/Query"
+            }
+          },
+          "required": [
+            "id",
+            "title",
+            "kind",
+            "query"
+          ],
+          "title": "WidgetData",
+          "type": "object"
         }
       },
       "additionalProperties": false,
@@ -2184,7 +3609,21 @@
           "type": "string"
         },
         "definition": {
-          "$ref": "#/$defs/Definition"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Definition"
+            },
+            {
+              "$ref": "#/$defs/Builtin"
+            },
+            {
+              "$ref": "#/$defs/QueryReport"
+            },
+            {
+              "$ref": "#/$defs/Dashboard"
+            }
+          ],
+          "title": "Definition"
         },
         "visibility": {
           "default": "private",
@@ -2288,6 +3727,127 @@
     "description": "Записать версию отчёта",
     "inputSchema": {
       "$defs": {
+        "Builtin": {
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Name",
+              "type": "string"
+            },
+            "description": {
+              "default": "",
+              "maxLength": 2000,
+              "title": "Description",
+              "type": "string"
+            },
+            "text_instruction": {
+              "anyOf": [
+                {
+                  "pattern": "\\S",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Text Instruction"
+            },
+            "schema_version": {
+              "const": 2,
+              "title": "Schema Version",
+              "type": "integer"
+            },
+            "kind": {
+              "const": "builtin",
+              "title": "Kind",
+              "type": "string"
+            },
+            "source": {
+              "const": "loan_issuance",
+              "title": "Source",
+              "type": "string"
+            },
+            "presentation_spec": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Panel"
+                },
+                {
+                  "$ref": "#/$defs/TextPresentation"
+                }
+              ],
+              "title": "Presentation Spec"
+            }
+          },
+          "required": [
+            "name",
+            "schema_version",
+            "kind",
+            "source",
+            "presentation_spec"
+          ],
+          "title": "Builtin",
+          "type": "object"
+        },
+        "Component": {
+          "additionalProperties": false,
+          "properties": {
+            "widget_id": {
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "title": "Widget Id",
+              "type": "string"
+            },
+            "position": {
+              "$ref": "#/$defs/Position"
+            },
+            "narrow_position": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Position"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "tab": {
+              "anyOf": [
+                {
+                  "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Tab"
+            },
+            "color": {
+              "anyOf": [
+                {
+                  "pattern": "^#[0-9a-fA-F]{6}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Color"
+            }
+          },
+          "required": [
+            "widget_id",
+            "position"
+          ],
+          "title": "Component",
+          "type": "object"
+        },
         "Context": {
           "additionalProperties": false,
           "properties": {
@@ -2318,15 +3878,9 @@
           "title": "Context",
           "type": "object"
         },
-        "Definition": {
+        "Dashboard": {
           "additionalProperties": false,
           "properties": {
-            "schema_version": {
-              "const": 1,
-              "default": 1,
-              "title": "Schema Version",
-              "type": "integer"
-            },
             "name": {
               "maxLength": 200,
               "minLength": 1,
@@ -2338,6 +3892,86 @@
               "maxLength": 2000,
               "title": "Description",
               "type": "string"
+            },
+            "text_instruction": {
+              "anyOf": [
+                {
+                  "pattern": "\\S",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Text Instruction"
+            },
+            "schema_version": {
+              "const": 2,
+              "title": "Schema Version",
+              "type": "integer"
+            },
+            "kind": {
+              "const": "dashboard",
+              "title": "Kind",
+              "type": "string"
+            },
+            "widgets": {
+              "items": {
+                "$ref": "#/$defs/WidgetData"
+              },
+              "maxItems": 100,
+              "minItems": 1,
+              "title": "Widgets",
+              "type": "array"
+            },
+            "presentation_spec": {
+              "$ref": "#/$defs/Panel"
+            }
+          },
+          "required": [
+            "name",
+            "schema_version",
+            "kind",
+            "widgets",
+            "presentation_spec"
+          ],
+          "title": "Dashboard",
+          "type": "object"
+        },
+        "Definition": {
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Name",
+              "type": "string"
+            },
+            "description": {
+              "default": "",
+              "maxLength": 2000,
+              "title": "Description",
+              "type": "string"
+            },
+            "text_instruction": {
+              "anyOf": [
+                {
+                  "pattern": "\\S",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Text Instruction"
+            },
+            "schema_version": {
+              "const": 1,
+              "default": 1,
+              "title": "Schema Version",
+              "type": "integer"
             },
             "widgets": {
               "items": {
@@ -2372,6 +4006,45 @@
           "title": "Definition",
           "type": "object"
         },
+        "Layout": {
+          "additionalProperties": false,
+          "properties": {
+            "components": {
+              "items": {
+                "$ref": "#/$defs/Component"
+              },
+              "maxItems": 100,
+              "minItems": 1,
+              "title": "Components",
+              "type": "array"
+            },
+            "tabs": {
+              "items": {
+                "$ref": "#/$defs/Tab"
+              },
+              "title": "Tabs",
+              "type": "array"
+            },
+            "initial_tab": {
+              "anyOf": [
+                {
+                  "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Initial Tab"
+            }
+          },
+          "required": [
+            "components"
+          ],
+          "title": "Layout",
+          "type": "object"
+        },
         "Link": {
           "additionalProperties": false,
           "properties": {
@@ -2403,6 +4076,82 @@
             "target_field"
           ],
           "title": "Link",
+          "type": "object"
+        },
+        "Overrides": {
+          "additionalProperties": false,
+          "properties": {
+            "series_colors": {
+              "patternProperties": {
+                "^[a-z][a-z0-9_]{0,63}$": {
+                  "pattern": "^#[0-9a-fA-F]{6}$",
+                  "type": "string"
+                }
+              },
+              "title": "Series Colors",
+              "type": "object"
+            }
+          },
+          "title": "Overrides",
+          "type": "object"
+        },
+        "Panel": {
+          "additionalProperties": false,
+          "properties": {
+            "mode": {
+              "const": "panel",
+              "title": "Mode",
+              "type": "string"
+            },
+            "bundle": {
+              "const": "creditclub-panels@1.0.0",
+              "title": "Bundle",
+              "type": "string"
+            },
+            "description": {
+              "maxLength": 10000,
+              "minLength": 1,
+              "title": "Description",
+              "type": "string"
+            },
+            "layout": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Preset"
+                },
+                {
+                  "$ref": "#/$defs/Layout"
+                }
+              ],
+              "title": "Layout"
+            },
+            "overrides": {
+              "$ref": "#/$defs/Overrides"
+            },
+            "selectors": {
+              "items": {
+                "$ref": "#/$defs/Selector"
+              },
+              "maxItems": 100,
+              "title": "Selectors",
+              "type": "array"
+            },
+            "links": {
+              "items": {
+                "$ref": "#/$defs/Link"
+              },
+              "maxItems": 500,
+              "title": "Links",
+              "type": "array"
+            }
+          },
+          "required": [
+            "mode",
+            "bundle",
+            "description",
+            "layout"
+          ],
+          "title": "Panel",
           "type": "object"
         },
         "Period": {
@@ -2488,6 +4237,21 @@
           "title": "Position",
           "type": "object"
         },
+        "Preset": {
+          "additionalProperties": false,
+          "properties": {
+            "preset": {
+              "const": "loan_issuance.full",
+              "title": "Preset",
+              "type": "string"
+            }
+          },
+          "required": [
+            "preset"
+          ],
+          "title": "Preset",
+          "type": "object"
+        },
         "Query": {
           "additionalProperties": false,
           "properties": {
@@ -2554,6 +4318,61 @@
             "metrics"
           ],
           "title": "Query",
+          "type": "object"
+        },
+        "QueryReport": {
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Name",
+              "type": "string"
+            },
+            "description": {
+              "default": "",
+              "maxLength": 2000,
+              "title": "Description",
+              "type": "string"
+            },
+            "text_instruction": {
+              "anyOf": [
+                {
+                  "pattern": "\\S",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Text Instruction"
+            },
+            "schema_version": {
+              "const": 2,
+              "title": "Schema Version",
+              "type": "integer"
+            },
+            "kind": {
+              "const": "query",
+              "title": "Kind",
+              "type": "string"
+            },
+            "query": {
+              "$ref": "#/$defs/Query"
+            },
+            "presentation_spec": {
+              "$ref": "#/$defs/TextPresentation"
+            }
+          },
+          "required": [
+            "name",
+            "schema_version",
+            "kind",
+            "query",
+            "presentation_spec"
+          ],
+          "title": "QueryReport",
           "type": "object"
         },
         "Question": {
@@ -2634,6 +4453,43 @@
           "title": "Selector",
           "type": "object"
         },
+        "Tab": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "title": "Id",
+              "type": "string"
+            },
+            "title": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Title",
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "title"
+          ],
+          "title": "Tab",
+          "type": "object"
+        },
+        "TextPresentation": {
+          "additionalProperties": false,
+          "properties": {
+            "mode": {
+              "const": "text",
+              "title": "Mode",
+              "type": "string"
+            }
+          },
+          "required": [
+            "mode"
+          ],
+          "title": "TextPresentation",
+          "type": "object"
+        },
         "Widget": {
           "additionalProperties": false,
           "properties": {
@@ -2675,6 +4531,45 @@
             "position"
           ],
           "title": "Widget",
+          "type": "object"
+        },
+        "WidgetData": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "title": "Id",
+              "type": "string"
+            },
+            "title": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Title",
+              "type": "string"
+            },
+            "kind": {
+              "enum": [
+                "metric",
+                "table",
+                "bar",
+                "line",
+                "pie",
+                "heatmap"
+              ],
+              "title": "Kind",
+              "type": "string"
+            },
+            "query": {
+              "$ref": "#/$defs/Query"
+            }
+          },
+          "required": [
+            "id",
+            "title",
+            "kind",
+            "query"
+          ],
+          "title": "WidgetData",
           "type": "object"
         }
       },
@@ -2726,7 +4621,21 @@
           "type": "integer"
         },
         "definition": {
-          "$ref": "#/$defs/Definition"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Definition"
+            },
+            {
+              "$ref": "#/$defs/Builtin"
+            },
+            {
+              "$ref": "#/$defs/QueryReport"
+            },
+            {
+              "$ref": "#/$defs/Dashboard"
+            }
+          ],
+          "title": "Definition"
         },
         "summary": {
           "maxLength": 200,
@@ -3917,6 +5826,19 @@
           ],
           "title": "Visibility",
           "type": "string"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Version"
         }
       },
       "required": [
@@ -4213,6 +6135,127 @@
     "description": "Создать официальный черновик",
     "inputSchema": {
       "$defs": {
+        "Builtin": {
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Name",
+              "type": "string"
+            },
+            "description": {
+              "default": "",
+              "maxLength": 2000,
+              "title": "Description",
+              "type": "string"
+            },
+            "text_instruction": {
+              "anyOf": [
+                {
+                  "pattern": "\\S",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Text Instruction"
+            },
+            "schema_version": {
+              "const": 2,
+              "title": "Schema Version",
+              "type": "integer"
+            },
+            "kind": {
+              "const": "builtin",
+              "title": "Kind",
+              "type": "string"
+            },
+            "source": {
+              "const": "loan_issuance",
+              "title": "Source",
+              "type": "string"
+            },
+            "presentation_spec": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Panel"
+                },
+                {
+                  "$ref": "#/$defs/TextPresentation"
+                }
+              ],
+              "title": "Presentation Spec"
+            }
+          },
+          "required": [
+            "name",
+            "schema_version",
+            "kind",
+            "source",
+            "presentation_spec"
+          ],
+          "title": "Builtin",
+          "type": "object"
+        },
+        "Component": {
+          "additionalProperties": false,
+          "properties": {
+            "widget_id": {
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "title": "Widget Id",
+              "type": "string"
+            },
+            "position": {
+              "$ref": "#/$defs/Position"
+            },
+            "narrow_position": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Position"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "tab": {
+              "anyOf": [
+                {
+                  "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Tab"
+            },
+            "color": {
+              "anyOf": [
+                {
+                  "pattern": "^#[0-9a-fA-F]{6}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Color"
+            }
+          },
+          "required": [
+            "widget_id",
+            "position"
+          ],
+          "title": "Component",
+          "type": "object"
+        },
         "Context": {
           "additionalProperties": false,
           "properties": {
@@ -4243,15 +6286,9 @@
           "title": "Context",
           "type": "object"
         },
-        "Definition": {
+        "Dashboard": {
           "additionalProperties": false,
           "properties": {
-            "schema_version": {
-              "const": 1,
-              "default": 1,
-              "title": "Schema Version",
-              "type": "integer"
-            },
             "name": {
               "maxLength": 200,
               "minLength": 1,
@@ -4263,6 +6300,86 @@
               "maxLength": 2000,
               "title": "Description",
               "type": "string"
+            },
+            "text_instruction": {
+              "anyOf": [
+                {
+                  "pattern": "\\S",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Text Instruction"
+            },
+            "schema_version": {
+              "const": 2,
+              "title": "Schema Version",
+              "type": "integer"
+            },
+            "kind": {
+              "const": "dashboard",
+              "title": "Kind",
+              "type": "string"
+            },
+            "widgets": {
+              "items": {
+                "$ref": "#/$defs/WidgetData"
+              },
+              "maxItems": 100,
+              "minItems": 1,
+              "title": "Widgets",
+              "type": "array"
+            },
+            "presentation_spec": {
+              "$ref": "#/$defs/Panel"
+            }
+          },
+          "required": [
+            "name",
+            "schema_version",
+            "kind",
+            "widgets",
+            "presentation_spec"
+          ],
+          "title": "Dashboard",
+          "type": "object"
+        },
+        "Definition": {
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Name",
+              "type": "string"
+            },
+            "description": {
+              "default": "",
+              "maxLength": 2000,
+              "title": "Description",
+              "type": "string"
+            },
+            "text_instruction": {
+              "anyOf": [
+                {
+                  "pattern": "\\S",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Text Instruction"
+            },
+            "schema_version": {
+              "const": 1,
+              "default": 1,
+              "title": "Schema Version",
+              "type": "integer"
             },
             "widgets": {
               "items": {
@@ -4297,6 +6414,45 @@
           "title": "Definition",
           "type": "object"
         },
+        "Layout": {
+          "additionalProperties": false,
+          "properties": {
+            "components": {
+              "items": {
+                "$ref": "#/$defs/Component"
+              },
+              "maxItems": 100,
+              "minItems": 1,
+              "title": "Components",
+              "type": "array"
+            },
+            "tabs": {
+              "items": {
+                "$ref": "#/$defs/Tab"
+              },
+              "title": "Tabs",
+              "type": "array"
+            },
+            "initial_tab": {
+              "anyOf": [
+                {
+                  "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Initial Tab"
+            }
+          },
+          "required": [
+            "components"
+          ],
+          "title": "Layout",
+          "type": "object"
+        },
         "Link": {
           "additionalProperties": false,
           "properties": {
@@ -4328,6 +6484,82 @@
             "target_field"
           ],
           "title": "Link",
+          "type": "object"
+        },
+        "Overrides": {
+          "additionalProperties": false,
+          "properties": {
+            "series_colors": {
+              "patternProperties": {
+                "^[a-z][a-z0-9_]{0,63}$": {
+                  "pattern": "^#[0-9a-fA-F]{6}$",
+                  "type": "string"
+                }
+              },
+              "title": "Series Colors",
+              "type": "object"
+            }
+          },
+          "title": "Overrides",
+          "type": "object"
+        },
+        "Panel": {
+          "additionalProperties": false,
+          "properties": {
+            "mode": {
+              "const": "panel",
+              "title": "Mode",
+              "type": "string"
+            },
+            "bundle": {
+              "const": "creditclub-panels@1.0.0",
+              "title": "Bundle",
+              "type": "string"
+            },
+            "description": {
+              "maxLength": 10000,
+              "minLength": 1,
+              "title": "Description",
+              "type": "string"
+            },
+            "layout": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Preset"
+                },
+                {
+                  "$ref": "#/$defs/Layout"
+                }
+              ],
+              "title": "Layout"
+            },
+            "overrides": {
+              "$ref": "#/$defs/Overrides"
+            },
+            "selectors": {
+              "items": {
+                "$ref": "#/$defs/Selector"
+              },
+              "maxItems": 100,
+              "title": "Selectors",
+              "type": "array"
+            },
+            "links": {
+              "items": {
+                "$ref": "#/$defs/Link"
+              },
+              "maxItems": 500,
+              "title": "Links",
+              "type": "array"
+            }
+          },
+          "required": [
+            "mode",
+            "bundle",
+            "description",
+            "layout"
+          ],
+          "title": "Panel",
           "type": "object"
         },
         "Period": {
@@ -4413,6 +6645,21 @@
           "title": "Position",
           "type": "object"
         },
+        "Preset": {
+          "additionalProperties": false,
+          "properties": {
+            "preset": {
+              "const": "loan_issuance.full",
+              "title": "Preset",
+              "type": "string"
+            }
+          },
+          "required": [
+            "preset"
+          ],
+          "title": "Preset",
+          "type": "object"
+        },
         "Query": {
           "additionalProperties": false,
           "properties": {
@@ -4479,6 +6726,61 @@
             "metrics"
           ],
           "title": "Query",
+          "type": "object"
+        },
+        "QueryReport": {
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Name",
+              "type": "string"
+            },
+            "description": {
+              "default": "",
+              "maxLength": 2000,
+              "title": "Description",
+              "type": "string"
+            },
+            "text_instruction": {
+              "anyOf": [
+                {
+                  "pattern": "\\S",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Text Instruction"
+            },
+            "schema_version": {
+              "const": 2,
+              "title": "Schema Version",
+              "type": "integer"
+            },
+            "kind": {
+              "const": "query",
+              "title": "Kind",
+              "type": "string"
+            },
+            "query": {
+              "$ref": "#/$defs/Query"
+            },
+            "presentation_spec": {
+              "$ref": "#/$defs/TextPresentation"
+            }
+          },
+          "required": [
+            "name",
+            "schema_version",
+            "kind",
+            "query",
+            "presentation_spec"
+          ],
+          "title": "QueryReport",
           "type": "object"
         },
         "Question": {
@@ -4559,6 +6861,43 @@
           "title": "Selector",
           "type": "object"
         },
+        "Tab": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "title": "Id",
+              "type": "string"
+            },
+            "title": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Title",
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "title"
+          ],
+          "title": "Tab",
+          "type": "object"
+        },
+        "TextPresentation": {
+          "additionalProperties": false,
+          "properties": {
+            "mode": {
+              "const": "text",
+              "title": "Mode",
+              "type": "string"
+            }
+          },
+          "required": [
+            "mode"
+          ],
+          "title": "TextPresentation",
+          "type": "object"
+        },
         "Widget": {
           "additionalProperties": false,
           "properties": {
@@ -4601,6 +6940,45 @@
           ],
           "title": "Widget",
           "type": "object"
+        },
+        "WidgetData": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "title": "Id",
+              "type": "string"
+            },
+            "title": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Title",
+              "type": "string"
+            },
+            "kind": {
+              "enum": [
+                "metric",
+                "table",
+                "bar",
+                "line",
+                "pie",
+                "heatmap"
+              ],
+              "title": "Kind",
+              "type": "string"
+            },
+            "query": {
+              "$ref": "#/$defs/Query"
+            }
+          },
+          "required": [
+            "id",
+            "title",
+            "kind",
+            "query"
+          ],
+          "title": "WidgetData",
+          "type": "object"
         }
       },
       "additionalProperties": false,
@@ -4641,7 +7019,21 @@
           "type": "string"
         },
         "definition": {
-          "$ref": "#/$defs/Definition"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Definition"
+            },
+            {
+              "$ref": "#/$defs/Builtin"
+            },
+            {
+              "$ref": "#/$defs/QueryReport"
+            },
+            {
+              "$ref": "#/$defs/Dashboard"
+            }
+          ],
+          "title": "Definition"
         },
         "visibility": {
           "default": "private",

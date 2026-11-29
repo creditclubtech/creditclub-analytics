@@ -1,0 +1,9 @@
+{
+  "versions": {
+    "creditclub-panels@1.0.0": {
+      "archive": "assets/panel-bundles/1.0.0.zip",
+      "sha256": "b9964a0e978190b911258ef69848fcb3576ce89ee663d3c641a8d5f4206dc83a"
+    }
+  },
+  "default": "creditclub-panels@1.0.0"
+}

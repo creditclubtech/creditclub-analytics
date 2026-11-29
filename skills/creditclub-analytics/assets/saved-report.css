@@ -146,3 +146,24 @@ section:focus-within {
     padding: 0.75rem;
   }
 }
+
+body[data-layout="saved"] {
+  color-scheme: light dark;
+  color: light-dark(#182531, #eef1f5);
+  background: light-dark(#f6f8fa, #17212a);
+}
+body[data-layout="saved"] :is(section, button, select) {
+  background: light-dark(#fff, #24313b);
+  color: inherit;
+}
+body[data-layout="saved"] section { border-top-color: var(--component-color, #3068c6); }
+body[data-layout="saved"] .metric { color: var(--component-color, inherit); }
+body[data-layout="saved"] :is(header p, small) { color: light-dark(#485665, #cad1dc); }
+body[data-layout="saved"] [aria-pressed="true"] { outline: 2px solid #3068c6; }
+@media (max-width: 720px) {
+  body[data-layout="saved"] main { display: grid; }
+  body[data-layout="saved"] section {
+    grid-column: var(--narrow-column, 1 / -1) !important;
+    grid-row: var(--narrow-row, auto) !important;
+  }
+}

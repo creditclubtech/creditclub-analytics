@@ -4,7 +4,13 @@ const { definition, widgets, selector_values } = report;
 const selections = new Map();
 const panels = new Map();
 const number = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 8 });
-const palette = [
+const spec = definition.presentation_spec;
+const layout = spec?.layout;
+const components = new Map((layout?.components || []).map(c => [c.widget_id, c]));
+const reportLinks = spec?.links || definition.links || [];
+const selectors = spec?.selectors || definition.selectors || [];
+const seriesColors = spec?.overrides?.series_colors || {};
+const palette = layout ? ["#3068C6", "#69A397", "#CC8295", "#9876B0", "#A0A5A9"] : [
   "#087c81",
   "#4775b8",
   "#a35318",
@@ -51,7 +57,7 @@ function sum(values) {
   );
 }
 function rowsFor(widget, series = widgets[widget.id]) {
-  const filters = definition.links.filter(
+  const filters = reportLinks.filter(
     (link) => link.target_id === widget.id && selections.has(link.source_id),
   );
   if (!filters.length) return series.rows;
@@ -80,7 +86,7 @@ function rowsFor(widget, series = widgets[widget.id]) {
   );
 }
 function clearDependents(id, seen = new Set([id])) {
-  for (const link of definition.links.filter((link) => link.source_id === id)) {
+  for (const link of reportLinks.filter((link) => link.source_id === id)) {
     if (seen.has(link.target_id)) continue;
     seen.add(link.target_id);
     selections.delete(link.target_id);
@@ -88,7 +94,7 @@ function clearDependents(id, seen = new Set([id])) {
   }
 }
 function selection(widget, row) {
-  const links = definition.links.filter((link) => link.source_id === widget.id);
+  const links = reportLinks.filter((link) => link.source_id === widget.id);
   return links.length
     ? Object.fromEntries(
         links.map((link) => [
@@ -177,6 +183,7 @@ function chart(widget, rows) {
         bar.append(el("span", (labels[key] || key) + " · " + format(row[key])));
         if (row[key] != null) {
           const meter = el("meter");
+          meter.style.accentColor = seriesColors[key] || components.get(widget.id)?.color || palette[0];
           meter.max = maximum;
           meter.value = Number(row[key]);
           bar.append(meter);
@@ -206,7 +213,7 @@ function chart(widget, rows) {
             y1: previous[1],
             x2: x,
             y2: y,
-            stroke: palette[index % palette.length],
+            stroke: seriesColors[key] || components.get(widget.id)?.color || palette[index % palette.length],
             "stroke-width": 2,
           }))
             line.setAttribute(attr, val);
@@ -217,7 +224,7 @@ function chart(widget, rows) {
           cx: x,
           cy: y,
           r: 5,
-          fill: palette[index % palette.length],
+          fill: seriesColors[key] || components.get(widget.id)?.color || palette[index % palette.length],
         }))
           point.setAttribute(attr, val);
         point.setAttribute(
@@ -310,7 +317,7 @@ function draw() {
 document.getElementById("description").textContent =
   definition.description || "";
 const controls = document.getElementById("controls");
-for (const selector of definition.selectors || []) {
+for (const selector of selectors) {
   const label = el("label", selector.title),
     menu = el("select"),
     defaults = selector.default_values || [];
@@ -340,13 +347,13 @@ for (const selector of definition.selectors || []) {
   label.append(menu);
   controls.append(label);
 }
-if (definition.links.length) {
+if (reportLinks.length) {
   const reset = el("button", "Сбросить выбор");
   reset.type = "button";
   reset.onclick = () => {
     selections.clear();
     controls.reset();
-    for (const s of definition.selectors) {
+    for (const s of selectors) {
       if (s.default_values.length)
         selections.set(s.id, { [s.field]: s.default_values });
     }
@@ -356,12 +363,37 @@ if (definition.links.length) {
 }
 for (const widget of definition.widgets) {
   const panel = el("section"),
-    p = widget.position;
+    component = components.get(widget.id),
+    p = component?.position || widget.position;
+  if (component?.tab) panel.dataset.tab = component.tab;
+  if (component?.color) panel.style.setProperty("--component-color", component.color);
+  if (component?.narrow_position) {
+    const small = component.narrow_position;
+    panel.style.setProperty("--narrow-column", (small.column + 1) + " / span " + small.width);
+    panel.style.setProperty("--narrow-row", (small.row + 1) + " / span " + small.height);
+  }
   panel.dataset.widget = widget.id;
   panel.setAttribute("aria-label", widget.title);
   panel.style.gridColumn = p.column + 1 + " / span " + p.width;
   panel.style.gridRow = p.row + 1 + " / span " + p.height;
   document.querySelector("main").append(panel);
   panels.set(widget.id, panel);
+}
+if (layout?.tabs?.length) {
+  const nav = el("nav");
+  nav.setAttribute("aria-label", "Раздел отчёта");
+  controls.before(nav);
+  const choose = (id) => {
+    for (const button of nav.children) button.setAttribute("aria-pressed", String(button.dataset.tab === id));
+    for (const panel of panels.values()) panel.hidden = !!panel.dataset.tab && panel.dataset.tab !== id;
+  };
+  for (const tab of layout.tabs) {
+    const button = el("button", tab.title);
+    button.type = "button";
+    button.dataset.tab = tab.id;
+    button.onclick = () => choose(tab.id);
+    nav.append(button);
+  }
+  choose(layout.initial_tab || layout.tabs[0].id);
 }
 draw();

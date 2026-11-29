@@ -23,12 +23,16 @@ TEMPLATE = (
 )
 
 
-def apply_colors(key, chart):
-    palette = DESIGN["colors"]
+def apply_colors(key, chart, palette, grouped):
     actual, scheduled = palette["actual"], palette["scheduled"]
     rows, spec = chart["rows"], chart["spec"]
     if spec["type"] == "line":
         spec["colors"] = {"Заключено": actual, "Прогноз": scheduled}
+    elif spec["type"] == "bar" and grouped:
+        chart["columns"] = [spec["x"], "Заключено", "Назначено"]
+        chart["rows"] = [[r[0], r[3], r[4]] for r in rows]
+        spec.update(y=["Заключено", "Назначено"], showLegend=True)
+        spec["colors"] = {"Заключено": actual, "Назначено": scheduled}
     elif spec["type"] == "bar":
         # Accept blocks produced by earlier skill versions as well.
         for row in rows:
@@ -82,6 +86,7 @@ def configure_heatmap(chart):
 def render(data, requested=(), *, offline=False):
     if data["design"] != DESIGN["version"]:
         raise ValueError("Неизвестная версия дизайна")
+    palette = {**DESIGN["colors"], **data.get("series_colors", {})}
     blocks = data["blocks"]
     unknown = (set(blocks) | set(requested)) - DESIGN["blocks"].keys()
     if unknown or set(requested) - blocks.keys():
@@ -108,7 +113,14 @@ def render(data, requested=(), *, offline=False):
         if heatmap:
             configure_heatmap(chart)
         else:
-            apply_colors(key, chart)
+            grouped = data.get("saved_panel", False) and (
+                key.startswith("monthly-")
+                or (
+                    chart["spec"]["type"] == "bar"
+                    and any(r[3] and r[4] for r in chart["rows"])
+                )
+            )
+            apply_colors(key, chart, palette, grouped)
         positive = chart["rows"] and (
             chart["spec"]["type"] != "pie" or any(r[1] > 0 for r in chart["rows"])
         )
@@ -130,7 +142,7 @@ def render(data, requested=(), *, offline=False):
                 )
                 graph = "<p>Значения карты приведены в таблице под итогом.</p>"
             else:
-                graph, table = static_chart(chart, DESIGN["colors"])
+                graph, table = static_chart(chart, palette)
             slot = (
                 f'<div class="chart-preview" data-preview-for="{chart["id"]}">'
                 + graph

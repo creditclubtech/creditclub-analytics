@@ -40,7 +40,7 @@ def bar_status(fact, plan):
     return "Назначено" if plan or fact is None else "Заключено"
 
 
-def months_for_year(section, measure, cutoff):
+def months_for_year(section, measure, cutoff, *, include_empty=False):
     labels = "Янв Фев Мар Апр Май Июн Июл Авг Сен Окт Ноя Дек".split()
     year = date.fromisoformat(section["period"]["from"]).year
     sums = [[Decimal(0), Decimal(0)] for _ in labels]
@@ -58,7 +58,7 @@ def months_for_year(section, measure, cutoff):
             if section["scheduled"] is not None and position >= current
             else None
         )
-        if actual is not None or planned is not None:
+        if include_empty or actual is not None or planned is not None:
             result.append(
                 [
                     labels[month - 1],
@@ -132,7 +132,12 @@ def blocks_for(report, section_index, *, cumulative, offline=False):
                 )
             day += timedelta(days=1)
         if annual:
-            rows = months_for_year(section, measure, cutoff)
+            rows = months_for_year(
+                section,
+                measure,
+                cutoff,
+                include_empty=bool(report.get("presentation_spec")),
+            )
         if (
             not annual
             and cumulative
@@ -214,6 +219,13 @@ def html_report(report, indices, cumulative, blocks, year_report=None):
         section = report["sections"][i]
         monthly = cumulative or period_kind(section["period"]) == "Месяц"
         data = blocks_for(report, i, cumulative=monthly, offline=True)
+        if report.get("presentation_spec"):
+            data["saved_panel"] = True
+            data["series_colors"] = (
+                report["presentation_spec"]
+                .get("overrides", {})
+                .get("series_colors", {})
+            )
         periods.append((report["as_of"], section, data))
     full = not blocks and len(periods) == len(report["sections"])
     dashboard = full and [

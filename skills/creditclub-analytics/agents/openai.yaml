@@ -1,6 +1,6 @@
 interface:
   display_name: "Credit.Club Analytics"
-  short_description: "Отчёты Credit.Club за неделю, месяц и год в боковой панели"
+  short_description: "Каталог Credit.Club, сводки и интерактивные отчёты"
 
 policy:
   allow_implicit_invocation: true
