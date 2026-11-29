@@ -11,7 +11,7 @@ import threading
 import time
 from pathlib import Path
 
-MARKETPLACE = "creditclub-reports"
+MARKETPLACE = "creditclub"
 RELEASE_CONFIG = Path(__file__).with_name("distribution.json")
 CATALOG_URL = json.loads(RELEASE_CONFIG.read_text(encoding="utf-8"))["repository"]
 PLUGIN_URL = CATALOG_URL

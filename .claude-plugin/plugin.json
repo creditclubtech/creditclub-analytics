@@ -1,6 +1,6 @@
 {
   "name": "creditclub-analytics",
-  "version": "1.0.1",
+  "version": "2.0.0",
   "description": "Навык для анализа бизнес- и финансовых данных Credit.Club. Помогает сравнивать исторические результаты, отслеживать текущие показатели бизнеса и видеть прогноз.",
   "author": {
     "name": "alexanderfarlenkov"

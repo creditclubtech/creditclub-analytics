@@ -23,12 +23,19 @@ Credit.Club сохраняет ваш Google-адрес, вопросы об о�
 `https://github.com/creditclubtech/creditclub-analytics`, выберите **Credit.Club Analytics** и нажмите **Установить**.
 Установка из Git-каталога поддерживает фоновые обновления.
 
+В Codex CLI каталог и плагин можно установить командами
+
+```sh
+codex plugin marketplace add https://github.com/creditclubtech/creditclub-analytics
+codex plugin add creditclub-analytics@creditclub
+```
+
 Для установки из файла скачайте **Плагин для Codex**, распакуйте ZIP в постоянную папку
 и укажите полный путь к вложенной папке `creditclub-analytics` в команде:
 
 ```sh
 codex plugin marketplace add "/полный/путь/creditclub-analytics"
-codex plugin add creditclub-analytics@creditclub-reports
+codex plugin add creditclub-analytics@creditclub
 ```
 
 Откройте новый чат и напишите «Покажи выдачи». В Codex Desktop сводка появится в чате, а графики с тезисами — справа. Ссылка «Открыть отчёт» в ответе ведёт к тому же файлу. [Документация Codex](https://developers.openai.com/codex/plugins/).
@@ -43,8 +50,8 @@ codex plugin add creditclub-analytics@creditclub-reports
 ## Claude Code
 
 Выполните `/plugin marketplace add https://github.com/creditclubtech/creditclub-analytics`, затем
-`/plugin install creditclub-analytics@creditclub-reports`.
-Для фоновых обновлений включите **Auto-update** в **/plugin → Marketplaces → creditclub-reports**.
+`/plugin install creditclub-analytics@creditclub`.
+Для фоновых обновлений включите **Auto-update** в **/plugin → Marketplaces → creditclub**.
 [Документация Claude Code](https://code.claude.com/docs/en/plugins/install#keep-plugins-updated).
 
 ## Kimi Code
