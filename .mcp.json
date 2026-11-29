@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "creditclub-investor-insights": {
+    "creditclub-analytics": {
       "type": "http",
       "url": "https://mini-apps.credit.club/management-accounting/reporting/mcp"
     }

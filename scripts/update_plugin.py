@@ -1,4 +1,4 @@
-"""Refresh the installed reporting service plugin from the public CreditClub catalog."""
+"""Refresh the installed reporting service plugin from the public Credit.Club catalog."""
 
 import errno
 import json
@@ -14,13 +14,10 @@ from pathlib import Path
 MARKETPLACE = "creditclub-reports"
 RELEASE_CONFIG = Path(__file__).with_name("distribution.json")
 CATALOG_URL = json.loads(RELEASE_CONFIG.read_text(encoding="utf-8"))["repository"]
-LEGACY_CATALOG = (
-    "https://gitlab.credit.club/creditclubteam/mini-apps/creditclub-investor-insights"
-)
 PLUGIN_URL = CATALOG_URL
-PLUGIN = "creditclub-investor-insights"
+PLUGIN = "creditclub-analytics"
 PLUGIN_ID = f"{PLUGIN}@{MARKETPLACE}"
-LABEL = "club.credit.creditclub-investor-insights-updater"
+LABEL = "club.credit.creditclub-analytics-updater"
 INTERVAL_SECONDS = 30 * 60
 MANIFEST = ".agents/plugins/marketplace.json"
 RELEASE = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
@@ -104,13 +101,11 @@ def update(codex):
         return
     marketplace = installed.get("marketplaceSource", {})
     source = marketplace.get("source", "").rstrip("/").removesuffix(".git")
-    if marketplace.get("sourceType") != "git" or source not in {
-        CATALOG_URL.rstrip("/").removesuffix(".git"),
-        LEGACY_CATALOG,
-    }:
+    catalog = CATALOG_URL.rstrip("/").removesuffix(".git")
+    if marketplace.get("sourceType") != "git" or source != catalog:
         raise ValueError("Для обновления нужен публичный Git-каталог Credit.Club.")
 
-    with tempfile.TemporaryDirectory(prefix="investor-insights-update-") as directory:
+    with tempfile.TemporaryDirectory(prefix=f"{PLUGIN}-update-") as directory:
         snapshot = Path(directory) / "catalog"
         sha = approved_release(snapshot)
         version = published_version(Path(directory) / "plugin", sha)
@@ -153,12 +148,9 @@ def acquire_lock(lock):
 def state_directory():
     if sys.platform == "win32":
         base = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData/Local")
-        return base / "Credit.Club" / "InvestorInsightsUpdater"
+        return base / "Credit.Club" / "AnalyticsUpdater"
     if sys.platform == "darwin":
-        return (
-            Path.home()
-            / "Library/Application Support/Credit.Club/InvestorInsightsUpdater"
-        )
+        return Path.home() / "Library/Application Support/Credit.Club/AnalyticsUpdater"
     base = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state")
     return base / LABEL
 

@@ -9,7 +9,7 @@ from pathlib import Path
 class SessionState:
     def __init__(self, server, endpoint_id):
         home = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex")
-        self.path = home / "creditclub-investor-insights" / "sessions.sqlite3"
+        self.path = home / "creditclub-analytics" / "sessions.sqlite3"
         self.key = f"{server}:{endpoint_id}"
 
     @contextmanager

@@ -9,7 +9,7 @@ import threading
 import time
 from contextlib import suppress
 
-GATEWAY = "creditclub-investor-insights-gateway"
+GATEWAY = "creditclub-analytics-gateway"
 RECONNECT_DELAY = 15
 
 
@@ -85,9 +85,7 @@ class GatewayConnection:
         self.retry_after = 0
 
     def start(self, revision):
-        self.workspace = tempfile.TemporaryDirectory(
-            prefix="creditclub-investor-insights-mcp-"
-        )
+        self.workspace = tempfile.TemporaryDirectory(prefix="creditclub-analytics-mcp-")
         cwd = self.workspace.name
         command = [self.executable()]
         for feature in ("plugins", "apps", "hooks"):
@@ -109,7 +107,7 @@ class GatewayConnection:
             "initialize",
             {
                 "clientInfo": {
-                    "name": "creditclub-investor-insights-mcp",
+                    "name": "creditclub-analytics-mcp",
                     "version": "1",
                 },
                 "capabilities": {"experimentalApi": True},

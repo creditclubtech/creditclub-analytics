@@ -5,7 +5,7 @@
   },
   "plugins": [
     {
-      "name": "creditclub-investor-insights",
+      "name": "creditclub-analytics",
       "source": {
         "source": "local",
         "path": "./"

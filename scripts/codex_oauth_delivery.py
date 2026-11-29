@@ -409,10 +409,10 @@ def result_for(login, gateway, request, *, available_tools, default_scopes):
             "capabilities": {"tools": {}},
             "serverInfo": {
                 "name": login.server_name,
-                "title": "CreditClub Investor Insights",
+                "title": "Credit.Club Analytics",
                 "version": "1",
             },
-            "instructions": "Навык для анализа бизнес- и финансовых данных CreditClub. Помогает сравнивать исторические результаты, отслеживать текущие показатели бизнеса и видеть прогноз.",
+            "instructions": "Навык для анализа бизнес- и финансовых данных Credit.Club. Помогает сравнивать исторические результаты, отслеживать текущие показатели бизнеса и видеть прогноз.",
         }
     if method == "tools/list":
         return {"tools": [*TOOLS, *available_tools]}
@@ -480,7 +480,7 @@ def main():
     default_scopes = list(SCOPES)
     login = Login(resource, server_name)
     gateway = GatewayConnection(codex_executable, resource, server_name)
-    if server_name == "creditclub-investor-insights":
+    if server_name == "creditclub-analytics":
         from update_plugin import start_background_updates
 
         start_background_updates(

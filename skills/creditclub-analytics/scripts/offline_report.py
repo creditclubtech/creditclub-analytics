@@ -137,10 +137,10 @@ def shell(title, stamp, body):
     return (
         '<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
         "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' data:; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'\">"
-        f"<title>{escape(title)} · CreditClub Investor Insights</title><style>{theme}\n{layout}</style>"
+        f"<title>{escape(title)} · Credit.Club Analytics</title><style>{theme}\n{layout}</style>"
         + import_map()
         + "</head><body><main>"
-        '<header class="masthead"><div class="brand"><strong>CreditClub</strong><span>Управленческая отчётность</span></div>'
+        '<header class="masthead"><div class="brand"><strong>Credit.Club</strong><span>Управленческая отчётность</span></div>'
         f'<div class="mast-row"><h1>{escape(title)}</h1>{stamp}</div></header>'
         + body
         + "</main></body></html>"

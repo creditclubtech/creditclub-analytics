@@ -1,34 +1,34 @@
-# CreditClub Investor Insights
+# Credit.Club Analytics
 
-Навык для анализа бизнес- и финансовых данных CreditClub. Помогает сравнивать исторические результаты, отслеживать текущие показатели бизнеса и видеть прогноз.
+Навык для анализа бизнес- и финансовых данных Credit.Club. Помогает сравнивать исторические результаты, отслеживать текущие показатели бизнеса и видеть прогноз.
 
 Скажите «Сохрани выдачи по каналам за текущий месяц в моих отчётах». Отчёт будет приватным и при следующем открытии получит актуальные данные. Чтобы коллега получил доступ, укажите в чате email его аккаунта. Команда «Сохрани как новый отчёт» создаёт отдельную приватную копию.
 
 Выберите своё приложение и установите плагин. После установки напишите
-«Покажи выдачи Credit.Club». Подключите единственный коннектор **CreditClub Investor Insights**. При первом запросе плагин покажет приглашение.
+«Покажи выдачи Credit.Club». Подключите единственный коннектор **Credit.Club Analytics**. При первом запросе плагин покажет приглашение.
 
-> **Войти через Google**. После входа вы сможете выбрать отчёт из каталога или задать свой вопрос по данным CreditClub.
+> **Войти через Google**. После входа вы сможете выбрать отчёт из каталога или задать свой вопрос по данным Credit.Club.
 
 После входа вернитесь в тот же чат.
 
 Credit.Club сохраняет ваш Google-адрес, вопросы об отчётах и обращения плагина
 к сервису для анализа использования отчётности.
 
-В [выпуске GitLab](https://gitlab.credit.club/creditclub/mini-apps/creditclub-investor-insights/-/releases/permalink/latest)
-выберите пакет для своего приложения. Скачивание открыто для всех. Для доступа к отчётам войдите через Google.
+Откройте раздел **Deploy → Releases** в [публичном проекте GitLab](https://gitlab.credit.club/-/p/333)
+и скачайте пакет для своего приложения. Скачивание открыто для всех. Для доступа к отчётам войдите через Google.
 
 ## Codex
 
 В **Плагины → Управление → Marketplace → Добавить marketplace** вставьте
-`https://gitlab.credit.club/creditclub/mini-apps/creditclub-investor-insights.git`, выберите **CreditClub Investor Insights** и нажмите **Установить**.
+`https://gitlab.credit.club/creditclub/mini-apps/creditclub-analytics`, выберите **Credit.Club Analytics** и нажмите **Установить**.
 Установка из Git-каталога поддерживает фоновые обновления.
 
 Для установки из файла скачайте **Плагин для Codex**, распакуйте ZIP в постоянную папку
-и укажите полный путь к вложенной папке `creditclub-investor-insights` в команде:
+и укажите полный путь к вложенной папке `creditclub-analytics` в команде:
 
 ```sh
-codex plugin marketplace add "/полный/путь/creditclub-investor-insights"
-codex plugin add creditclub-investor-insights@creditclub-reports
+codex plugin marketplace add "/полный/путь/creditclub-analytics"
+codex plugin add creditclub-analytics@creditclub-reports
 ```
 
 Откройте новый чат и напишите «Покажи выдачи». В Codex Desktop сводка появится в чате, а графики с тезисами — справа. Ссылка «Открыть отчёт» в ответе ведёт к тому же файлу. [Документация Codex](https://developers.openai.com/codex/plugins/).
@@ -42,15 +42,15 @@ codex plugin add creditclub-investor-insights@creditclub-reports
 
 ## Claude Code
 
-Выполните `/plugin marketplace add https://gitlab.credit.club/creditclub/mini-apps/creditclub-investor-insights.git`, затем
-`/plugin install creditclub-investor-insights@creditclub-reports`.
+Выполните `/plugin marketplace add https://gitlab.credit.club/creditclub/mini-apps/creditclub-analytics`, затем
+`/plugin install creditclub-analytics@creditclub-reports`.
 Для фоновых обновлений включите **Auto-update** в **/plugin → Marketplaces → creditclub-reports**.
 [Документация Claude Code](https://code.claude.com/docs/en/plugins/install#keep-plugins-updated).
 
 ## Kimi Code
 
 Скачайте **Плагин для Kimi Code**, распакуйте ZIP и в Kimi Code выполните
-`/plugins install /полный/путь/creditclub-investor-insights`. Подтвердите **Trust and install** и откройте новый сеанс.
+`/plugins install /полный/путь/creditclub-analytics`. Подтвердите **Trust and install** и откройте новый сеанс.
 Для обновления установите пакет из следующего выпуска.
 [Документация Kimi Code](https://www.kimi.com/code/docs/en/kimi-code-cli/customization/plugins.html).
 

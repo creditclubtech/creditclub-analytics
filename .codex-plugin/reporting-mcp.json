@@ -1,12 +1,12 @@
 {
   "mcpServers": {
-    "creditclub-investor-insights": {
+    "creditclub-analytics": {
       "type": "stdio",
       "command": "python3",
       "args": [
         "scripts/codex_oauth_delivery.py",
         "https://mini-apps.credit.club/management-accounting/reporting/mcp",
-        "creditclub-investor-insights"
+        "creditclub-analytics"
       ],
       "cwd": ".",
       "env_vars": [
