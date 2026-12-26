@@ -6,12 +6,60 @@ import json
 import os
 import subprocess
 import sys
+from datetime import datetime
 from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
+from offline_report import ZONE, save_report
+
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def panel_data(report):
+    """Keep diagnostics out of downloaded HTML, including pinned renderers."""
+    definition = report["definition"].copy()
+    definition.pop("text_instruction", None)
+    if definition.get("kind") == "builtin":
+        fields = ("as_of", "sections", "pipeline", "plan_state", "status")
+        return {
+            "definition": definition,
+            **{key: report[key] for key in fields if key in report},
+        }
+    # Saved dashboards serialize their entire input. Keep business dimensions
+    # (including rows[].source) and interactive data, not the service envelope.
+    fields = ("as_of", "period", "status", "rows", "linked_rows", "comparison")
+    return {
+        "definition": definition,
+        "selector_values": report.get("selector_values", {}),
+        "widgets": {
+            key: {field: series[field] for field in fields if field in series}
+            for key, series in report["widgets"].items()
+        },
+    }
+
+
+def availability_notice(report):
+    if (
+        report.get("status") != "partial"
+        or report["definition"].get("kind") != "builtin"
+    ):
+        return ""
+    if report.get("plan_state") == "historical_plan_unavailable":
+        return ""
+    today = datetime.fromisoformat(report["as_of"]).astimezone(ZONE).date().isoformat()
+    active = [
+        section
+        for section in report["sections"].values()
+        if section["period"]["to"] >= today
+    ]
+    if active and all(
+        section["scheduled"] is None and section["forecast"] is None
+        for section in active
+    ):
+        return "Не удалось получить данные о назначенных сделках. Прогноз временно недоступен."
+    return ""
 
 
 def render_report(
@@ -46,12 +94,17 @@ def render_report(
         with ZipFile(BytesIO(data)) as archive:
             archive.extractall(directory)
         scripts = Path(directory) / "scripts"
+        source = Path(directory) / "panel.json"
+        source.write_text(
+            json.dumps(panel_data(report), ensure_ascii=False), encoding="utf-8"
+        )
+        rendered = Path(directory) / "report.html"
         subprocess.run(
             [
                 sys.executable,
                 str(scripts / "render_panel.py"),
-                str(input_file),
-                str(output_file),
+                str(source),
+                str(rendered),
             ],
             check=True,
         )
@@ -68,10 +121,22 @@ def render_report(
                     text=True,
                 ).strip()
             subprocess.run(
-                ["node", str(scripts / "snapshot_charts.cjs"), str(output_file)],
+                ["node", str(scripts / "snapshot_charts.cjs"), str(rendered)],
                 env=env,
                 check=True,
             )
+        # A status notice belongs to the current data, outside the versioned
+        # chart layout. Publish only once the entire panel is ready.
+        html = rendered.read_text(encoding="utf-8")
+        message = availability_notice(report)
+        if message:
+            notice = (
+                '<p role="status" style="border-inline-start:3px solid #ca8729;'
+                'padding:.55rem .85rem;margin:.75rem 0 1rem;line-height:1.5">'
+                f"{message}</p>"
+            )
+            html = html.replace("</header>", "</header>" + notice, 1)
+        save_report(output_file, html)
     return True
 
 
