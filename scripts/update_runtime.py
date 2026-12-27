@@ -9,7 +9,7 @@ import threading
 import time
 from pathlib import Path
 
-INTERVAL_SECONDS = 30 * 60
+INTERVAL_SECONDS = 24 * 60 * 60
 RETRY_SECONDS = 60
 CHECK_ERRORS = (
     AttributeError,
@@ -72,7 +72,7 @@ def failure_reason(error):
 
 
 class UpdateRunner:
-    """One independent check at startup, then checks while the adapter is live."""
+    """Run a due check after use, sharing the deadline across a profile."""
 
     def __init__(self, directory, entrypoint, update, codex):
         self.directory = directory
@@ -80,6 +80,8 @@ class UpdateRunner:
         self.update = update
         self.codex = codex
         self.stamp = directory / "last-check"
+        self.next_attempt = 0.0
+        self.last_read = 0.0
 
     def seconds_until_check(self):
         try:
@@ -109,11 +111,27 @@ class UpdateRunner:
                 f"updated {version}\n" if version else "checked\n", encoding="utf-8"
             )
 
-    def launch_check(self):
-        if self.seconds_until_check():
-            return None
-        # Never inherit MCP streams or use the replaceable package as our cwd.
+    def reserve_launch(self):
+        # A burst of calls in different chats should start just one worker.
+        # Release the lock before spawning. The child takes it again in check().
         self.directory.mkdir(parents=True, mode=0o700, exist_ok=True)
+        with (self.directory / "update.lock").open("a+b") as lock:
+            lock.seek(0)
+            if not acquire_lock(lock) or self.seconds_until_check():
+                return False
+            launch = self.directory / "last-launch"
+            try:
+                age = time.time() - launch.stat().st_mtime
+            except FileNotFoundError:
+                age = RETRY_SECONDS
+            if 0 <= age < RETRY_SECONDS:
+                return False
+            # A crashed launcher cannot block the next eligible request forever.
+            launch.touch()
+            return True
+
+    def launch_check(self):
+        # Never inherit MCP streams or use the replaceable package as our cwd.
         return subprocess.Popen(
             [sys.executable, "-B", str(self.entrypoint)],
             stdin=subprocess.DEVNULL,
@@ -124,37 +142,37 @@ class UpdateRunner:
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
 
-    def schedule_checks(self, stop, process):
-        while True:
-            try:
-                if process is not None:
-                    process.wait()
-                delay = self.seconds_until_check() or RETRY_SECONDS
-            except CHECK_ERRORS:
-                delay = RETRY_SECONDS
-            if stop.wait(delay):
-                return
-            process = None
-            try:
-                if self.entrypoint.is_file():
-                    process = self.launch_check()
-                else:
-                    # An older, still open session can outlive its package.
-                    self.check()
-            except CHECK_ERRORS:
-                continue
+    def check_retired(self):
+        # An older, still open session can outlive its package.
+        try:
+            self.check()
+        except CHECK_ERRORS:
+            pass
 
     def start(self, stop):
-        if stop.is_set():
+        # The adapter dispatches calls sequentially. In the common case the
+        # deadline is in memory and no file, thread or process is touched.
+        now = time.time()
+        if self.last_read <= now < self.next_attempt or stop.is_set():
             return
+        self.last_read = now
+        self.next_attempt = now + RETRY_SECONDS
         try:
-            # Spawn before even a short-lived connection can close the adapter.
-            process = self.launch_check()
+            delay = self.seconds_until_check()
+            if delay:
+                self.next_attempt = now + delay
+                return
+            if not self.reserve_launch():
+                return
+            # Spawn before the adapter can close. The short-lived thread only
+            # reaps the detached worker, it never schedules another check.
+            if self.entrypoint.is_file():
+                work = self.launch_check().wait
+            else:
+                work = self.check_retired
+            threading.Thread(
+                target=work, name="reporting-plugin-update", daemon=True
+            ).start()
         except CHECK_ERRORS:
-            process = None
-        threading.Thread(
-            target=self.schedule_checks,
-            args=(stop, process),
-            name="reporting-plugin-update",
-            daemon=True,
-        ).start()
+            # A later call can retry without holding up the current reply.
+            pass

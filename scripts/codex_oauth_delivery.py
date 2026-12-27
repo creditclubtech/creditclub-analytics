@@ -425,7 +425,11 @@ def result_for(login, gateway, request, *, available_tools, default_scopes):
                 "title": "Credit.Club Analytics",
                 "version": VERSION,
             },
-            "instructions": "Навык для анализа бизнес- и финансовых данных Credit.Club. Помогает сравнивать исторические результаты, отслеживать текущие показатели бизнеса и видеть прогноз.",
+            "instructions": (
+                "Навык для анализа бизнес- и финансовых данных Credit.Club. "
+                "Помогает сравнивать исторические результаты, отслеживать "
+                "текущие показатели бизнеса и видеть прогноз."
+            ),
         }
     if method == "tools/list":
         return {"tools": [*TOOLS, *available_tools]}
@@ -498,11 +502,12 @@ def main():
     default_scopes = list(SCOPES)
     login = Login(resource, server_name)
     gateway = GatewayConnection(codex_executable, resource, server_name)
+    after_tool_call = None
     if server_name == "creditclub-analytics":
         try:
             from update_plugin import start_background_updates
 
-            start_background_updates(
+            after_tool_call = start_background_updates(
                 Path(__file__).parents[1], codex_executable, login.stop
             )
         except (ImportError, *CHECK_ERRORS):
@@ -529,6 +534,14 @@ def main():
             else:
                 reply["result"] = result
             print(json.dumps(reply), flush=True)
+            # Only actual invocations count. Discovery, pings and idle adapters
+            # never start an update. Always return the tool result first.
+            if (
+                after_tool_call is not None
+                and request["method"] == "tools/call"
+                and result is not None
+            ):
+                after_tool_call()
     finally:
         login.stop.set()
         login.cancel()

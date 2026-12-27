@@ -167,7 +167,8 @@ def start_background_updates(root, codex, stop):
     installed_copies = codex_home / "plugins" / "cache" / MARKETPLACE / PLUGIN
     if not CATALOG_URL or root.resolve().parent != installed_copies.resolve():
         return
-    UpdateRunner(state_directory(), __file__, update, codex).start(stop)
+    runner = UpdateRunner(state_directory(), __file__, update, codex)
+    return lambda: runner.start(stop)
 
 
 if __name__ == "__main__":

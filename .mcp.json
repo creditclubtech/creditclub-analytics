@@ -4,7 +4,7 @@
       "type": "http",
       "url": "https://mini-apps.credit.club/management-accounting/reporting/mcp",
       "headers": {
-        "X-CreditClub-Analytics-Version": "2.2.0",
+        "X-CreditClub-Analytics-Version": "2.2.1",
         "X-CreditClub-Analytics-Client": "claude"
       }
     }
