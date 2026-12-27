@@ -6,7 +6,6 @@ import json
 import os
 import queue
 import re
-import shutil
 import sqlite3
 import ssl
 import subprocess
@@ -28,6 +27,7 @@ from gateway_mcp import (
     login_needed,
 )
 from report_session import SessionState
+from update_runtime import CHECK_ERRORS, codex_executable
 
 SCOPES = ("reports:read", "reports:write", "reports:feedback", "users:admin")
 TOKEN = re.compile(r"[A-Za-z0-9_-]{16,128}")
@@ -37,21 +37,6 @@ POLL_SECONDS = 1
 class RejectRedirects(HTTPRedirectHandler):
     def redirect_request(self, *args, **kwargs):
         return None
-
-
-def codex_executable():
-    command = shutil.which("codex.exe" if os.name == "nt" else "codex")
-    if command:
-        return command
-    resources = Path("/Applications/Codex.app/Contents/Resources")
-    for relative_path in (
-        "codex-cli/CodexCLI.app/Contents/MacOS/codex",
-        "codex",
-    ):
-        app = resources / relative_path
-        if app.is_file() and os.access(app, os.X_OK):
-            return str(app)
-    raise RuntimeError("Не найден установленный Codex с поддержкой MCP OAuth.")
 
 
 class Login:
@@ -481,11 +466,15 @@ def main():
     login = Login(resource, server_name)
     gateway = GatewayConnection(codex_executable, resource, server_name)
     if server_name == "creditclub-analytics":
-        from update_plugin import start_background_updates
+        try:
+            from update_plugin import start_background_updates
 
-        start_background_updates(
-            Path(__file__).parents[1], codex_executable, login.stop
-        )
+            start_background_updates(
+                Path(__file__).parents[1], codex_executable, login.stop
+            )
+        except (ImportError, *CHECK_ERRORS):
+            # A damaged updater must not interrupt login or reporting.
+            pass
     try:
         for line in sys.stdin:
             request = json.loads(line)

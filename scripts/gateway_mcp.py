@@ -8,12 +8,12 @@ import tempfile
 import threading
 import time
 from contextlib import suppress
+from pathlib import Path
+
+from plugin_version import PLUGIN, codex_headers
 
 GATEWAY = "creditclub-analytics-gateway"
 RECONNECT_DELAY = 15
-
-
-from pathlib import Path
 
 GATEWAY_TOOLS = json.loads(
     Path(__file__).with_name("report-tools.json").read_text(encoding="utf-8")
@@ -75,6 +75,9 @@ class GatewayConnection:
         self.executable = executable
         self.url = url
         self.server_name = server_name
+        # The updater may replace the installation before the first tool call.
+        # Keep the original value across native reconnects in this process.
+        self.headers = codex_headers() if server_name in (PLUGIN, GATEWAY) else {}
         self.process = None
         self.workspace = None
         self.thread_id = None
@@ -124,6 +127,8 @@ class GatewayConnection:
             if name != self.server_name
         }
         servers[self.server_name] = {"url": self.url, "tool_timeout_sec": 190}
+        if self.headers:
+            servers[self.server_name]["http_headers"] = self.headers
         result = self.request(
             "thread/start",
             {"cwd": cwd, "ephemeral": True, "config": {"mcp_servers": servers}},
@@ -134,10 +139,11 @@ class GatewayConnection:
     @staticmethod
     def read_replies(process, replies):
         try:
-            for line in process.stdout:
-                message = json.loads(line)
-                if "id" in message and ("result" in message or "error" in message):
-                    replies.put(message)
+            with process.stdout as stream:
+                for line in stream:
+                    message = json.loads(line)
+                    if "id" in message and ("result" in message or "error" in message):
+                        replies.put(message)
         finally:
             replies.put(None)
 

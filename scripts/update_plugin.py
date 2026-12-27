@@ -1,32 +1,37 @@
 """Refresh the installed reporting service plugin from the public Credit.Club catalog."""
 
-import errno
 import json
 import os
 import re
 import subprocess
 import sys
 import tempfile
-import threading
-import time
 from pathlib import Path
+
+from plugin_version import PLUGIN
+from update_runtime import UpdateRunner, codex_executable
 
 MARKETPLACE = "creditclub"
 RELEASE_CONFIG = Path(__file__).with_name("distribution.json")
-CATALOG_URL = json.loads(RELEASE_CONFIG.read_text(encoding="utf-8"))["repository"]
+CATALOG_URL = (
+    json.loads(RELEASE_CONFIG.read_text(encoding="utf-8"))["repository"]
+    if RELEASE_CONFIG.is_file()
+    else None
+)
 PLUGIN_URL = CATALOG_URL
-PLUGIN = "creditclub-analytics"
 PLUGIN_ID = f"{PLUGIN}@{MARKETPLACE}"
 LABEL = "club.credit.creditclub-analytics-updater"
-INTERVAL_SECONDS = 30 * 60
 MANIFEST = ".agents/plugins/marketplace.json"
 RELEASE = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
 GIT_ENV = {**os.environ, "GIT_TERMINAL_PROMPT": "0", "GCM_INTERACTIVE": "never"}
 
 
 def command(*args, env=None):
+    # The in-memory retry can run after Codex deleted the adapter's cwd.
+    directory = state_directory()
     return subprocess.run(
         args,
+        cwd=directory if directory.is_dir() else None,
         env=env,
         check=True,
         capture_output=True,
@@ -99,9 +104,13 @@ def update(codex):
     installed = installed_plugin(codex)
     if installed is None or not installed["enabled"]:
         return
+    if not CATALOG_URL:
+        return
     marketplace = installed.get("marketplaceSource", {})
     source = marketplace.get("source", "").rstrip("/").removesuffix(".git")
     catalog = CATALOG_URL.rstrip("/").removesuffix(".git")
+    if marketplace.get("sourceType") == "local":
+        return  # ZIP installs stay on their original source.
     if marketplace.get("sourceType") != "git" or source != catalog:
         raise ValueError("Для обновления нужен публичный Git-каталог Credit.Club.")
 
@@ -110,6 +119,9 @@ def update(codex):
         sha = approved_release(snapshot)
         version = published_version(Path(directory) / "plugin", sha)
         if release_number(version) <= release_number(installed["version"]):
+            return
+        # A check may outlive its chat. Respect user changes made during fetch.
+        if installed_plugin(codex) != installed:
             return
         override = (
             f'marketplaces.{MARKETPLACE}={{source_type="local",'
@@ -122,30 +134,18 @@ def update(codex):
         )
         if result["pluginId"] != PLUGIN_ID or result["version"] != version:
             raise ValueError("Codex вернул другую версию после обновления.")
+        installed_path = Path(result["installedPath"])
+        if git("-C", installed_path, "rev-parse", "HEAD").strip() != sha:
+            raise ValueError("Установленный коммит отличается от записи в каталоге.")
     return version
 
 
-def acquire_lock(lock):
-    if os.name == "nt":
-        import msvcrt
-
-        try:
-            msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
-        except OSError as error:
-            if error.errno != errno.EACCES:
-                raise
-            return False
-    else:
-        import fcntl
-
-        try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            return False
-    return True
-
-
 def state_directory():
+    # Share the legacy lock with 2.1.2 in the default profile. Isolate other profiles.
+    default = Path.home() / ".codex"
+    profile = Path(os.environ.get("CODEX_HOME") or default)
+    if profile.resolve() != default.resolve():
+        return profile / "plugin-data" / PLUGIN / "updates"
     if sys.platform == "win32":
         base = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData/Local")
         return base / "Credit.Club" / "AnalyticsUpdater"
@@ -156,44 +156,16 @@ def state_directory():
 
 
 def check_for_update(codex):
-    directory = state_directory()
-    directory.mkdir(parents=True, mode=0o700, exist_ok=True)
-    attempted_at = directory / "last-check"
-    with (directory / "update.lock").open("a+b") as lock:
-        lock.seek(0)
-        if not acquire_lock(lock):
-            return
-        try:
-            age = time.time() - attempted_at.stat().st_mtime
-        except FileNotFoundError:
-            age = INTERVAL_SECONDS
-        if 0 <= age < INTERVAL_SECONDS:
-            return
-        attempted_at.touch()
-        update(codex())
+    UpdateRunner(state_directory(), __file__, update, codex).check()
 
 
 def start_background_updates(root, codex, stop):
     codex_home = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex")
     installed_copies = codex_home / "plugins" / "cache" / MARKETPLACE / PLUGIN
-    if root.resolve().parent != installed_copies.resolve():
+    if not CATALOG_URL or root.resolve().parent != installed_copies.resolve():
         return
+    UpdateRunner(state_directory(), __file__, update, codex).start(stop)
 
-    def worker():
-        while not stop.is_set():
-            try:
-                check_for_update(codex)
-            except (
-                OSError,
-                ValueError,
-                KeyError,
-                TypeError,
-                RuntimeError,
-                subprocess.SubprocessError,
-            ):
-                # A failed background check must not interrupt the MCP session.
-                pass
-            if stop.wait(INTERVAL_SECONDS):
-                break
 
-    threading.Thread(target=worker, name="reporting-plugin-update", daemon=True).start()
+if __name__ == "__main__":
+    check_for_update(codex_executable)

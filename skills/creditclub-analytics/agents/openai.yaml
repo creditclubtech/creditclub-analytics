@@ -1,6 +1,6 @@
 interface:
   display_name: "Credit.Club Analytics"
-  short_description: "Сводки и дашборды Credit.Club с отметками о доступности данных"
+  short_description: "Сводки, дашборды, доступность данных и обновления Analytics"
 
 policy:
   allow_implicit_invocation: true
