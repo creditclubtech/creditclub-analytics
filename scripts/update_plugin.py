@@ -135,7 +135,10 @@ def update(codex):
         if result["pluginId"] != PLUGIN_ID or result["version"] != version:
             raise ValueError("Codex вернул другую версию после обновления.")
         installed_path = Path(result["installedPath"])
-        if git("-C", installed_path, "rev-parse", "HEAD").strip() != sha:
+        if (
+            not (installed_path / ".git").exists()
+            or git("-C", installed_path, "rev-parse", "HEAD").strip() != sha
+        ):
             raise ValueError("Установленный коммит отличается от записи в каталоге.")
     return version
 

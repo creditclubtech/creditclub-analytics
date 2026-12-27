@@ -575,6 +575,1212 @@
     }
   },
   {
+    "name": "reports_welcome",
+    "description": "Открыть каталог, инструкцию или новости. Чтение не отмечает изменения просмотренными.",
+    "inputSchema": {
+      "$defs": {
+        "Question": {
+          "additionalProperties": false,
+          "properties": {
+            "question_id": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            },
+            "chat_id": {
+              "anyOf": [
+                {
+                  "format": "uuid4",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Chat Id"
+            },
+            "question_text": {
+              "maxLength": 4000,
+              "minLength": 1,
+              "title": "Question Text",
+              "type": "string"
+            }
+          },
+          "required": [
+            "question_id",
+            "question_text"
+          ],
+          "title": "Question",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "question": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Question"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "domain": {
+          "anyOf": [
+            {
+              "enum": [
+                "employees",
+                "shareholders"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Domain"
+        },
+        "section": {
+          "default": "start",
+          "enum": [
+            "start",
+            "reports",
+            "guide",
+            "news"
+          ],
+          "title": "Section",
+          "type": "string"
+        }
+      },
+      "title": "WelcomeRequest",
+      "type": "object"
+    },
+    "outputSchema": {
+      "$defs": {
+        "AccessEvent": {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "enum": [
+                "added",
+                "restored",
+                "removed"
+              ],
+              "title": "Kind",
+              "type": "string"
+            },
+            "name": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Name"
+            },
+            "at": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "At"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "title": "AccessEvent",
+          "type": "object"
+        },
+        "Card": {
+          "additionalProperties": false,
+          "properties": {
+            "report_id": {
+              "format": "uuid",
+              "title": "Report Id",
+              "type": "string"
+            },
+            "name": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Name",
+              "type": "string"
+            },
+            "description": {
+              "title": "Description",
+              "type": "string"
+            },
+            "origin": {
+              "enum": [
+                "user",
+                "credit_club"
+              ],
+              "title": "Origin",
+              "type": "string"
+            },
+            "domain": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "employees",
+                    "shareholders"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Domain"
+            },
+            "visibility": {
+              "enum": [
+                "private",
+                "public"
+              ],
+              "title": "Visibility",
+              "type": "string"
+            },
+            "author_name": {
+              "maxLength": 401,
+              "minLength": 1,
+              "title": "Author Name",
+              "type": "string"
+            },
+            "version": {
+              "exclusiveMinimum": 0,
+              "title": "Version",
+              "type": "integer"
+            },
+            "role": {
+              "enum": [
+                "reader",
+                "owner"
+              ],
+              "title": "Role",
+              "type": "string"
+            }
+          },
+          "required": [
+            "report_id",
+            "name",
+            "description",
+            "origin",
+            "domain",
+            "visibility",
+            "author_name",
+            "version",
+            "role"
+          ],
+          "title": "Card",
+          "type": "object"
+        },
+        "CardStyle": {
+          "additionalProperties": false,
+          "properties": {
+            "columns": {
+              "enum": [
+                1,
+                2
+              ],
+              "title": "Columns",
+              "type": "integer"
+            },
+            "groups": {
+              "items": {
+                "enum": [
+                  "common",
+                  "mine",
+                  "shared_with_me"
+                ],
+                "type": "string"
+              },
+              "title": "Groups",
+              "type": "array"
+            },
+            "icons": {
+              "additionalProperties": {
+                "enum": [
+                  "curve",
+                  "bars",
+                  "pie"
+                ],
+                "type": "string"
+              },
+              "propertyNames": {
+                "enum": [
+                  "common",
+                  "mine",
+                  "shared_with_me"
+                ]
+              },
+              "title": "Icons",
+              "type": "object"
+            },
+            "hint": {
+              "maxLength": 2000,
+              "minLength": 1,
+              "title": "Hint",
+              "type": "string"
+            },
+            "empty": {
+              "maxLength": 2000,
+              "minLength": 1,
+              "title": "Empty",
+              "type": "string"
+            },
+            "prompt": {
+              "maxLength": 2000,
+              "minLength": 1,
+              "title": "Prompt",
+              "type": "string"
+            }
+          },
+          "required": [
+            "columns",
+            "groups",
+            "icons",
+            "hint",
+            "empty",
+            "prompt"
+          ],
+          "title": "CardStyle",
+          "type": "object"
+        },
+        "Catalog": {
+          "additionalProperties": false,
+          "properties": {
+            "domain": {
+              "enum": [
+                "employees",
+                "shareholders"
+              ],
+              "title": "Domain",
+              "type": "string"
+            },
+            "mine": {
+              "items": {
+                "$ref": "#/$defs/Card"
+              },
+              "title": "Mine",
+              "type": "array"
+            },
+            "shared_with_me": {
+              "items": {
+                "$ref": "#/$defs/Card"
+              },
+              "title": "Shared With Me",
+              "type": "array"
+            },
+            "common": {
+              "items": {
+                "$ref": "#/$defs/Card"
+              },
+              "title": "Common",
+              "type": "array"
+            }
+          },
+          "required": [
+            "domain",
+            "mine",
+            "shared_with_me",
+            "common"
+          ],
+          "title": "Catalog",
+          "type": "object"
+        },
+        "Changes": {
+          "additionalProperties": false,
+          "properties": {
+            "first": {
+              "title": "First",
+              "type": "boolean"
+            },
+            "snapshot": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Snapshot"
+            },
+            "pending": {
+              "items": {
+                "$ref": "#/$defs/AccessEvent"
+              },
+              "title": "Pending",
+              "type": "array"
+            },
+            "history": {
+              "items": {
+                "$ref": "#/$defs/AccessEvent"
+              },
+              "title": "History",
+              "type": "array"
+            }
+          },
+          "required": [
+            "first",
+            "snapshot",
+            "pending",
+            "history"
+          ],
+          "title": "Changes",
+          "type": "object"
+        },
+        "Guide": {
+          "additionalProperties": false,
+          "properties": {
+            "title": {
+              "maxLength": 2000,
+              "minLength": 1,
+              "title": "Title",
+              "type": "string"
+            },
+            "intro": {
+              "maxLength": 2000,
+              "minLength": 1,
+              "title": "Intro",
+              "type": "string"
+            },
+            "steps": {
+              "items": {
+                "$ref": "#/$defs/Step"
+              },
+              "maxItems": 30,
+              "minItems": 1,
+              "title": "Steps",
+              "type": "array"
+            },
+            "hint": {
+              "maxLength": 2000,
+              "minLength": 1,
+              "title": "Hint",
+              "type": "string"
+            },
+            "again": {
+              "maxLength": 2000,
+              "minLength": 1,
+              "title": "Again",
+              "type": "string"
+            },
+            "again_example": {
+              "maxLength": 2000,
+              "minLength": 1,
+              "title": "Again Example",
+              "type": "string"
+            },
+            "topics": {
+              "items": {
+                "$ref": "#/$defs/Topic"
+              },
+              "maxItems": 30,
+              "title": "Topics",
+              "type": "array"
+            },
+            "rules": {
+              "maxLength": 2000,
+              "minLength": 1,
+              "title": "Rules",
+              "type": "string"
+            },
+            "documentation": {
+              "maxLength": 512,
+              "pattern": "^https://github\\.com/creditclubtech/creditclub-analytics/(blob|tree)/[a-zA-Z0-9._/-]+(#[^/\\s]+)?$",
+              "title": "Documentation",
+              "type": "string"
+            }
+          },
+          "required": [
+            "title",
+            "intro",
+            "steps",
+            "hint",
+            "again",
+            "again_example",
+            "topics",
+            "rules",
+            "documentation"
+          ],
+          "title": "Guide",
+          "type": "object"
+        },
+        "Layout": {
+          "additionalProperties": false,
+          "properties": {
+            "schema_version": {
+              "const": 1,
+              "title": "Schema Version",
+              "type": "integer"
+            },
+            "greeting": {
+              "maxLength": 2000,
+              "minLength": 1,
+              "title": "Greeting",
+              "type": "string"
+            },
+            "returning": {
+              "maxLength": 2000,
+              "minLength": 1,
+              "title": "Returning",
+              "type": "string"
+            },
+            "message": {
+              "maxLength": 2000,
+              "minLength": 1,
+              "title": "Message",
+              "type": "string"
+            },
+            "title": {
+              "maxLength": 2000,
+              "minLength": 1,
+              "title": "Title",
+              "type": "string"
+            },
+            "overview": {
+              "maxLength": 2000,
+              "minLength": 1,
+              "title": "Overview",
+              "type": "string"
+            },
+            "tabs": {
+              "items": {
+                "$ref": "#/$defs/Tab"
+              },
+              "title": "Tabs",
+              "type": "array"
+            },
+            "catalog": {
+              "$ref": "#/$defs/CardStyle"
+            },
+            "guide": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Guide"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "news": {
+              "items": {
+                "$ref": "#/$defs/News"
+              },
+              "maxItems": 50,
+              "title": "News",
+              "type": "array"
+            }
+          },
+          "required": [
+            "schema_version",
+            "greeting",
+            "returning",
+            "message",
+            "title",
+            "overview",
+            "tabs",
+            "catalog",
+            "guide",
+            "news"
+          ],
+          "title": "Layout",
+          "type": "object"
+        },
+        "News": {
+          "additionalProperties": false,
+          "properties": {
+            "title": {
+              "maxLength": 2000,
+              "minLength": 1,
+              "title": "Title",
+              "type": "string"
+            },
+            "text": {
+              "maxLength": 2000,
+              "minLength": 1,
+              "title": "Text",
+              "type": "string"
+            }
+          },
+          "required": [
+            "title",
+            "text"
+          ],
+          "title": "News",
+          "type": "object"
+        },
+        "Step": {
+          "additionalProperties": false,
+          "properties": {
+            "title": {
+              "maxLength": 2000,
+              "minLength": 1,
+              "title": "Title",
+              "type": "string"
+            },
+            "note": {
+              "maxLength": 2000,
+              "minLength": 1,
+              "title": "Note",
+              "type": "string"
+            },
+            "example": {
+              "maxLength": 2000,
+              "minLength": 1,
+              "title": "Example",
+              "type": "string"
+            },
+            "catalog_link": {
+              "anyOf": [
+                {
+                  "maxLength": 2000,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Catalog Link"
+            }
+          },
+          "required": [
+            "title",
+            "note",
+            "example"
+          ],
+          "title": "Step",
+          "type": "object"
+        },
+        "Tab": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "enum": [
+                "guide",
+                "news",
+                "reports"
+              ],
+              "title": "Id",
+              "type": "string"
+            },
+            "label": {
+              "maxLength": 2000,
+              "minLength": 1,
+              "title": "Label",
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "label"
+          ],
+          "title": "Tab",
+          "type": "object"
+        },
+        "Topic": {
+          "additionalProperties": false,
+          "properties": {
+            "title": {
+              "maxLength": 2000,
+              "minLength": 1,
+              "title": "Title",
+              "type": "string"
+            },
+            "icon": {
+              "enum": [
+                "find",
+                "date",
+                "format",
+                "refresh",
+                "save",
+                "share",
+                "history",
+                "help"
+              ],
+              "title": "Icon",
+              "type": "string"
+            },
+            "paragraphs": {
+              "items": {
+                "maxLength": 2000,
+                "minLength": 1,
+                "type": "string"
+              },
+              "maxItems": 20,
+              "title": "Paragraphs",
+              "type": "array"
+            },
+            "examples": {
+              "items": {
+                "maxLength": 2000,
+                "minLength": 1,
+                "type": "string"
+              },
+              "maxItems": 20,
+              "title": "Examples",
+              "type": "array"
+            }
+          },
+          "required": [
+            "title",
+            "icon",
+            "paragraphs",
+            "examples"
+          ],
+          "title": "Topic",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "page_key": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Page Key",
+          "type": "string"
+        },
+        "revision": {
+          "exclusiveMinimum": 0,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "layout": {
+          "$ref": "#/$defs/Layout"
+        },
+        "as_of": {
+          "format": "date-time",
+          "title": "As Of",
+          "type": "string"
+        },
+        "domain_required": {
+          "title": "Domain Required",
+          "type": "boolean"
+        },
+        "catalog": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Catalog"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "changes": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Changes"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "page_key",
+        "revision",
+        "layout",
+        "as_of",
+        "domain_required",
+        "catalog",
+        "changes"
+      ],
+      "title": "Welcome",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "credit.club/scope": "reports:read",
+      "credit.club/devOnly": false
+    }
+  },
+  {
+    "name": "reports_changes_seen",
+    "description": "Подтвердить показ личных изменений после явного запроса новостей.",
+    "inputSchema": {
+      "$defs": {
+        "Context": {
+          "additionalProperties": false,
+          "properties": {
+            "environment": {
+              "enum": [
+                "prod",
+                "dev"
+              ],
+              "title": "Environment",
+              "type": "string"
+            },
+            "resource": {
+              "minLength": 1,
+              "title": "Resource",
+              "type": "string"
+            },
+            "contract_major": {
+              "const": 2,
+              "default": 2,
+              "title": "Contract Major",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "environment",
+            "resource"
+          ],
+          "title": "Context",
+          "type": "object"
+        },
+        "Question": {
+          "additionalProperties": false,
+          "properties": {
+            "question_id": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            },
+            "chat_id": {
+              "anyOf": [
+                {
+                  "format": "uuid4",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Chat Id"
+            },
+            "question_text": {
+              "maxLength": 4000,
+              "minLength": 1,
+              "title": "Question Text",
+              "type": "string"
+            }
+          },
+          "required": [
+            "question_id",
+            "question_text"
+          ],
+          "title": "Question",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "question": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Question"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "connection": {
+          "$ref": "#/$defs/Context"
+        },
+        "domain": {
+          "enum": [
+            "employees",
+            "shareholders"
+          ],
+          "title": "Domain",
+          "type": "string"
+        },
+        "snapshot": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Snapshot",
+          "type": "string"
+        }
+      },
+      "required": [
+        "connection",
+        "domain",
+        "snapshot"
+      ],
+      "title": "Seen",
+      "type": "object"
+    },
+    "outputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "outcome": {
+          "enum": [
+            "applied",
+            "unchanged"
+          ],
+          "title": "Outcome",
+          "type": "string"
+        }
+      },
+      "required": [
+        "outcome"
+      ],
+      "title": "Acknowledged",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "credit.club/scope": "reports:read",
+      "credit.club/devOnly": false
+    }
+  },
+  {
+    "name": "reports_save_requirements",
+    "description": "Узнать требования к сохранению отчёта. Ничего не записывает.",
+    "inputSchema": {
+      "$defs": {
+        "Question": {
+          "additionalProperties": false,
+          "properties": {
+            "question_id": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            },
+            "chat_id": {
+              "anyOf": [
+                {
+                  "format": "uuid4",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Chat Id"
+            },
+            "question_text": {
+              "maxLength": 4000,
+              "minLength": 1,
+              "title": "Question Text",
+              "type": "string"
+            }
+          },
+          "required": [
+            "question_id",
+            "question_text"
+          ],
+          "title": "Question",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "question": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Question"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "domain": {
+          "anyOf": [
+            {
+              "enum": [
+                "employees",
+                "shareholders"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Domain"
+        },
+        "action": {
+          "enum": [
+            "create",
+            "edit",
+            "official_create",
+            "publish",
+            "copy",
+            "restore"
+          ],
+          "title": "Action",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "builtin",
+            "query",
+            "dashboard",
+            "legacy"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "panel",
+            "text"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "visibility": {
+          "default": "private",
+          "enum": [
+            "private",
+            "public"
+          ],
+          "title": "Visibility",
+          "type": "string"
+        },
+        "report_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Report Id"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Version"
+        }
+      },
+      "required": [
+        "action",
+        "kind",
+        "mode"
+      ],
+      "title": "RequirementsRequest",
+      "type": "object"
+    },
+    "outputSchema": {
+      "$defs": {
+        "FieldRule": {
+          "additionalProperties": false,
+          "properties": {
+            "required": {
+              "title": "Required",
+              "type": "boolean"
+            },
+            "hint": {
+              "title": "Hint",
+              "type": "string"
+            },
+            "max_length": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Max Length"
+            },
+            "pattern": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Pattern"
+            },
+            "confirm_if_suggested": {
+              "default": false,
+              "title": "Confirm If Suggested",
+              "type": "boolean"
+            },
+            "required_on_publish": {
+              "default": false,
+              "title": "Required On Publish",
+              "type": "boolean"
+            },
+            "explicit_null_allowed": {
+              "default": false,
+              "title": "Explicit Null Allowed",
+              "type": "boolean"
+            },
+            "presets": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Presets"
+            },
+            "date_range_allowed": {
+              "default": false,
+              "title": "Date Range Allowed",
+              "type": "boolean"
+            },
+            "choices": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Choices"
+            }
+          },
+          "required": [
+            "required",
+            "hint"
+          ],
+          "title": "FieldRule",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "title": "Action",
+          "type": "string"
+        },
+        "kind": {
+          "title": "Kind",
+          "type": "string"
+        },
+        "mode": {
+          "title": "Mode",
+          "type": "string"
+        },
+        "default_visibility": {
+          "anyOf": [
+            {
+              "enum": [
+                "private",
+                "public"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Default Visibility"
+        },
+        "fields": {
+          "additionalProperties": {
+            "$ref": "#/$defs/FieldRule"
+          },
+          "title": "Fields",
+          "type": "object"
+        },
+        "selected_description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Selected Description"
+        },
+        "selected_version": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Selected Version"
+        }
+      },
+      "required": [
+        "action",
+        "kind",
+        "mode",
+        "default_visibility",
+        "fields"
+      ],
+      "title": "Requirements",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "credit.club/scope": "reports:read",
+      "credit.club/devOnly": false
+    }
+  },
+  {
     "name": "reports_get",
     "description": "Открыть отчёт и пересчитать значения",
     "inputSchema": {
@@ -1549,7 +2755,8 @@
                   "enum": [
                     "today",
                     "current_week",
-                    "current_month"
+                    "current_month",
+                    "previous_month"
                   ],
                   "type": "string"
                 },
@@ -2299,7 +3506,8 @@
                   "enum": [
                     "today",
                     "current_week",
-                    "current_month"
+                    "current_month",
+                    "previous_month"
                   ],
                   "type": "string"
                 },
@@ -3161,7 +4369,8 @@
                   "enum": [
                     "today",
                     "current_week",
-                    "current_month"
+                    "current_month",
+                    "previous_month"
                   ],
                   "type": "string"
                 },
@@ -3623,7 +4832,18 @@
               "$ref": "#/$defs/Dashboard"
             }
           ],
-          "title": "Definition"
+          "properties": {
+            "description": {
+              "maxLength": 2000,
+              "pattern": "\\S",
+              "type": "string"
+            }
+          },
+          "required": [
+            "description"
+          ],
+          "title": "Definition",
+          "type": "object"
         },
         "visibility": {
           "default": "private",
@@ -4163,7 +5383,8 @@
                   "enum": [
                     "today",
                     "current_week",
-                    "current_month"
+                    "current_month",
+                    "previous_month"
                   ],
                   "type": "string"
                 },
@@ -4635,7 +5856,18 @@
               "$ref": "#/$defs/Dashboard"
             }
           ],
-          "title": "Definition"
+          "properties": {
+            "description": {
+              "maxLength": 2000,
+              "pattern": "\\S",
+              "type": "string"
+            }
+          },
+          "required": [
+            "description"
+          ],
+          "title": "Definition",
+          "type": "object"
         },
         "summary": {
           "maxLength": 200,
@@ -4865,6 +6097,20 @@
           ],
           "default": null,
           "title": "Version"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
         }
       },
       "required": [
@@ -5221,6 +6467,20 @@
           "exclusiveMinimum": 0,
           "title": "Version",
           "type": "integer"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
         }
       },
       "required": [
@@ -6571,7 +7831,8 @@
                   "enum": [
                     "today",
                     "current_week",
-                    "current_month"
+                    "current_month",
+                    "previous_month"
                   ],
                   "type": "string"
                 },
@@ -7033,7 +8294,18 @@
               "$ref": "#/$defs/Dashboard"
             }
           ],
-          "title": "Definition"
+          "properties": {
+            "description": {
+              "maxLength": 2000,
+              "pattern": "\\S",
+              "type": "string"
+            }
+          },
+          "required": [
+            "description"
+          ],
+          "title": "Definition",
+          "type": "object"
         },
         "visibility": {
           "default": "private",
@@ -8245,7 +9517,8 @@
                   "enum": [
                     "today",
                     "current_week",
-                    "current_month"
+                    "current_month",
+                    "previous_month"
                   ],
                   "type": "string"
                 },
@@ -8409,7 +9682,8 @@
                   "enum": [
                     "today",
                     "current_week",
-                    "current_month"
+                    "current_month",
+                    "previous_month"
                   ],
                   "type": "string"
                 },

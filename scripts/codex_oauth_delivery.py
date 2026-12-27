@@ -22,12 +22,14 @@ from gateway_mcp import (
     GATEWAY,
     GATEWAY_TOOL_NAMES,
     GATEWAY_TOOLS,
+    VERSION,
     GatewayConnection,
     error_result,
     login_needed,
 )
 from report_session import SessionState
 from update_runtime import CHECK_ERRORS, codex_executable
+from welcome_delivery import deliver
 
 SCOPES = ("reports:read", "reports:write", "reports:feedback", "users:admin")
 TOKEN = re.compile(r"[A-Za-z0-9_-]{16,128}")
@@ -69,6 +71,8 @@ class Login:
         self.opener = build_opener(RejectRedirects(), HTTPSHandler(context=ca))
         self.status = {"status": "not_started"}
         self.revision = None
+        self.pending_welcome = None
+        self.login_question = None
         self.ready = threading.Event()
         self.ready.set()
         self.process = None
@@ -150,10 +154,12 @@ class Login:
             raise RuntimeError("Codex не начал OAuth-вход.")
         return url
 
-    def start(self, scopes, *, restart=False):
+    def start(self, scopes, *, restart=False, question_id=None):
+        if question_id is not None:
+            question_id = str(UUID(str(question_id)))
         if type(restart) is not bool:
             raise ValueError("Параметр restart должен быть логическим.")
-        attempt_revision, _ = self.session.snapshot()
+        attempt_revision, was_signed_out = self.session.snapshot()
         if self.status["status"] == "awaiting_browser":
             if self.revision == attempt_revision and not restart:
                 return self.status
@@ -204,6 +210,12 @@ class Login:
             self.cancel()
             raise
 
+        self.login_question = question_id
+        self.pending_welcome = (
+            "returning"
+            if was_signed_out
+            else ("greeting" if attempt_revision == 0 else None)
+        )
         self.revision = attempt_revision
         self.status = {"status": "awaiting_browser", "authorization_url": url}
         if isinstance(prepared.get("login_message"), str):
@@ -256,7 +268,7 @@ class Login:
                         process.stdin.write(callback)
                         process.stdin.close()
                         if process.wait(timeout=20) != 0:
-                            return
+                            raise RuntimeError("Login failed")
                     self.revision = revision
                     self.status = {"status": "authenticated"}
                 else:
@@ -293,6 +305,9 @@ class Login:
     def cancel(self):
         self.end_process(self.process)
 
+    def screen_directory(self):
+        return self.session.path.parent / "screens" / self.callback.rsplit("/", 1)[-1]
+
     def logout(self):
         if self.status["status"] == "awaiting_browser":
             self.cancel()
@@ -314,6 +329,14 @@ class Login:
                 timeout=12,
                 check=True,
             )
+            self.pending_welcome = None
+            # Only remove files generated for this endpoint by this adapter.
+            try:
+                for page in self.screen_directory().glob("*.html"):
+                    if re.fullmatch(r"[a-f0-9]{32}\.html", page.name):
+                        page.unlink(missing_ok=True)
+            except OSError:
+                pass
         self.revision = revision
         self.status = {"status": "signed_out"}
         return self.status
@@ -345,6 +368,11 @@ TOOLS = [
         "inputSchema": {
             "type": "object",
             "properties": {
+                "question_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "Идентификатор исходного вопроса в этом чате.",
+                },
                 "restart": {
                     "type": "boolean",
                     "description": "Request a new link when the user explicitly asks to restart sign-in.",
@@ -395,7 +423,7 @@ def result_for(login, gateway, request, *, available_tools, default_scopes):
             "serverInfo": {
                 "name": login.server_name,
                 "title": "Credit.Club Analytics",
-                "version": "1",
+                "version": VERSION,
             },
             "instructions": "Навык для анализа бизнес- и финансовых данных Credit.Club. Помогает сравнивать исторические результаты, отслеживать текущие показатели бизнеса и видеть прогноз.",
         }
@@ -423,12 +451,17 @@ def result_for(login, gateway, request, *, available_tools, default_scopes):
             if signed_out:
                 gateway.close()
                 return login_needed(params["name"], "signed_out")
-            return gateway.call(params["name"], params.get("arguments", {}), revision)
+            arguments = params.get("arguments") or {}
+            response = gateway.call(params["name"], arguments, revision)
+            return deliver(
+                login, gateway, params["name"], arguments, revision, response
+            )
         elif params["name"] == "reports_login_start":
             try:
                 result = login.start(
                     params.get("arguments", {}).get("scopes", default_scopes),
                     restart=params.get("arguments", {}).get("restart", False),
+                    question_id=params.get("arguments", {}).get("question_id"),
                 )
             except (
                 OSError,

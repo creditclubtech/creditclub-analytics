@@ -10,10 +10,11 @@ import time
 from contextlib import suppress
 from pathlib import Path
 
-from plugin_version import PLUGIN, codex_headers
+from plugin_version import PLUGIN, VERSION_HEADER, codex_headers
 
 GATEWAY = "creditclub-analytics-gateway"
 RECONNECT_DELAY = 15
+VERSION = codex_headers().get(VERSION_HEADER, "1")
 
 GATEWAY_TOOLS = json.loads(
     Path(__file__).with_name("report-tools.json").read_text(encoding="utf-8")
@@ -111,7 +112,7 @@ class GatewayConnection:
             {
                 "clientInfo": {
                     "name": "creditclub-analytics-mcp",
-                    "version": "1",
+                    "version": self.headers.get(VERSION_HEADER, VERSION),
                 },
                 "capabilities": {"experimentalApi": True},
             },
