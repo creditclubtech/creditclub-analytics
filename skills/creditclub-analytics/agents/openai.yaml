@@ -1,6 +1,6 @@
 interface:
   display_name: "Credit.Club Analytics"
-  short_description: "Каталог отчётов, инструкция и новости Credit.Club"
+  short_description: "Отчёты, инструкция и обновления Credit.Club Analytics"
 
 policy:
   allow_implicit_invocation: true

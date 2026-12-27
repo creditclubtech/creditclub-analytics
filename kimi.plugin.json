@@ -1,6 +1,6 @@
 {
   "name": "creditclub-analytics",
-  "version": "2.2.1",
+  "version": "2.2.2",
   "description": "Анализ бизнес- и финансовых данных Credit.Club. Показывает выдачи, сравнения и прогноз, позволяет сохранять отчёты и делиться ими с коллегами.",
   "author": {
     "name": "alexanderfarlenkov"
@@ -19,7 +19,7 @@
     "creditclub-analytics": {
       "url": "https://mini-apps.credit.club/management-accounting/reporting/mcp",
       "headers": {
-        "X-CreditClub-Analytics-Version": "2.2.1",
+        "X-CreditClub-Analytics-Version": "2.2.2",
         "X-CreditClub-Analytics-Client": "kimi"
       }
     }

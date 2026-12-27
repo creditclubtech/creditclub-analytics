@@ -8,6 +8,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+from live_runtime import publish
 from plugin_version import PLUGIN
 from update_runtime import UpdateRunner, codex_executable
 
@@ -100,6 +101,22 @@ def published_version(checkout, sha):
     return manifest["version"]
 
 
+def cache_directory():
+    home = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex")
+    return home / "plugins" / "cache" / MARKETPLACE / PLUGIN
+
+
+def publish_runtime(path, version, sha):
+    # Older builds and foreign directories must never authorize a code switch.
+    if release_number(version) < (2, 2, 2):
+        return
+    expected = cache_directory().resolve() / version
+    if path.resolve() != expected or not (expected / ".git").is_dir():
+        raise ValueError("Unexpected Analytics installation path")
+    checksums = git("-C", path, "show", f"{sha}:SHA256SUMS.json")
+    publish(state_directory(), expected, version, CATALOG_URL, checksums)
+
+
 def update(codex):
     installed = installed_plugin(codex)
     if installed is None or not installed["enabled"]:
@@ -119,6 +136,16 @@ def update(codex):
         sha = approved_release(snapshot)
         version = published_version(Path(directory) / "plugin", sha)
         if release_number(version) <= release_number(installed["version"]):
+            # Recover a missing receipt after an interrupted installation or
+            # an installation made by an older updater in the same profile.
+            if version == installed["version"] and release_number(version) >= (2, 2, 2):
+                path = cache_directory() / version
+                if (
+                    (path / ".git").is_dir()
+                    and git("-C", path, "rev-parse", "HEAD").strip() == sha
+                    and installed_plugin(codex) == installed
+                ):
+                    publish_runtime(path, version, sha)
             return
         # A check may outlive its chat. Respect user changes made during fetch.
         if installed_plugin(codex) != installed:
@@ -140,6 +167,16 @@ def update(codex):
             or git("-C", installed_path, "rev-parse", "HEAD").strip() != sha
         ):
             raise ValueError("Установленный коммит отличается от записи в каталоге.")
+        if release_number(version) >= (2, 2, 2):
+            final = installed_plugin(codex)
+            if (
+                not final
+                or not final["enabled"]
+                or final["version"] != version
+                or final["marketplaceSource"] != marketplace
+            ):
+                return
+            publish_runtime(installed_path, version, sha)
     return version
 
 
@@ -163,8 +200,7 @@ def check_for_update(codex):
 
 
 def start_background_updates(root, codex, stop):
-    codex_home = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex")
-    installed_copies = codex_home / "plugins" / "cache" / MARKETPLACE / PLUGIN
+    installed_copies = cache_directory()
     if not CATALOG_URL or root.resolve().parent != installed_copies.resolve():
         return
     runner = UpdateRunner(state_directory(), __file__, update, codex)

@@ -419,7 +419,7 @@ def result_for(login, gateway, request, *, available_tools, default_scopes):
     if method == "initialize":
         return {
             "protocolVersion": request["params"]["protocolVersion"],
-            "capabilities": {"tools": {}},
+            "capabilities": {"tools": {"listChanged": True}},
             "serverInfo": {
                 "name": login.server_name,
                 "title": "Credit.Club Analytics",
@@ -438,7 +438,7 @@ def result_for(login, gateway, request, *, available_tools, default_scopes):
     if method == "tools/call":
         params = request["params"]
         if params["name"] == "reports_login_status":
-            result = login.local_status(gateway)
+            result = {**login.local_status(gateway), "plugin_version": VERSION}
         elif params["name"] == "reports_logout":
             try:
                 gateway.close()
@@ -493,59 +493,104 @@ def result_for(login, gateway, request, *, available_tools, default_scopes):
     return None
 
 
+class Adapter:
+    # Bump this if an older stdio loop cannot use this adapter contract.
+    runtime_api = 1
+
+    def __init__(self, resource, server_name):
+        self.root = Path(__file__).resolve().parents[1]
+        self.version = VERSION
+        self.login = Login(resource, server_name)
+        self.gateway = GatewayConnection(codex_executable, resource, server_name)
+        self.tools = [*TOOLS, *GATEWAY_TOOLS]
+        self.after_call = None
+        self.updates = None
+        if server_name == "creditclub-analytics":
+            try:
+                from live_runtime import LiveRuntime
+                from update_plugin import (
+                    CATALOG_URL,
+                    start_background_updates,
+                    state_directory,
+                )
+
+                self.after_call = start_background_updates(
+                    self.root, codex_executable, self.login.stop
+                )
+                if self.after_call and (self.root / ".git").is_dir():
+                    self.updates = LiveRuntime(state_directory(), CATALOG_URL)
+            except (ImportError, *CHECK_ERRORS):
+                # A damaged updater must not interrupt login or reporting.
+                pass
+
+    def inherit(self, previous):
+        if (
+            not self.after_call
+            or not self.updates
+            or self.login.session.key != previous.login.session.key
+        ):
+            raise ValueError("Incompatible Analytics session")
+        # Credentials stay with Codex. Carry only the state of this conversation,
+        # including a pending greeting and any failed logout.
+        for key in ("status", "revision", "pending_welcome", "login_question"):
+            setattr(self.login, key, getattr(previous.login, key))
+        for key in ("revision", "failure_code", "retry_after"):
+            setattr(self.gateway, key, getattr(previous.gateway, key))
+
+    def handle(self, request):
+        try:
+            return result_for(
+                self.login,
+                self.gateway,
+                request,
+                available_tools=GATEWAY_TOOLS,
+                default_scopes=list(SCOPES),
+            )
+        except (sqlite3.Error, OSError):
+            return error_result("reporting_session_state_unavailable")
+
+    def close(self):
+        self.login.stop.set()
+        self.login.cancel()
+        self.gateway.close()
+
+
 def main():
     resource, *names = sys.argv[1:]
     server_name = names[0] if names else GATEWAY
     if len(names) > 1 or not re.fullmatch(r"[a-z][a-z0-9-]{0,63}", server_name):
         raise ValueError("Некорректное имя подключения отчётности.")
-    available_tools = GATEWAY_TOOLS
-    default_scopes = list(SCOPES)
-    login = Login(resource, server_name)
-    gateway = GatewayConnection(codex_executable, resource, server_name)
-    after_tool_call = None
-    if server_name == "creditclub-analytics":
-        try:
-            from update_plugin import start_background_updates
-
-            after_tool_call = start_background_updates(
-                Path(__file__).parents[1], codex_executable, login.stop
-            )
-        except (ImportError, *CHECK_ERRORS):
-            # A damaged updater must not interrupt login or reporting.
-            pass
+    active = Adapter(resource, server_name)
     try:
         for line in sys.stdin:
             request = json.loads(line)
             if "id" not in request:
                 continue
+            call = request["method"] == "tools/call"
+            if call and active.updates is not None:
+                previous_tools = active.tools
+                active = active.updates.before_call(active)
+                if previous_tools != active.tools:
+                    print(
+                        json.dumps(
+                            {
+                                "jsonrpc": "2.0",
+                                "method": "notifications/tools/list_changed",
+                            }
+                        ),
+                        flush=True,
+                    )
             reply = {"jsonrpc": "2.0", "id": request["id"]}
-            try:
-                result = result_for(
-                    login,
-                    gateway,
-                    request,
-                    available_tools=available_tools,
-                    default_scopes=default_scopes,
-                )
-            except (sqlite3.Error, OSError):
-                result = error_result("reporting_session_state_unavailable")
+            result = active.handle(request)
             if result is None:
                 reply["error"] = {"code": -32601, "message": "Method not found"}
             else:
                 reply["result"] = result
             print(json.dumps(reply), flush=True)
-            # Only actual invocations count. Discovery, pings and idle adapters
-            # never start an update. Always return the tool result first.
-            if (
-                after_tool_call is not None
-                and request["method"] == "tools/call"
-                and result is not None
-            ):
-                after_tool_call()
+            if active.after_call is not None and call and result is not None:
+                active.after_call()
     finally:
-        login.stop.set()
-        login.cancel()
-        gateway.close()
+        active.close()
 
 
 if __name__ == "__main__":
